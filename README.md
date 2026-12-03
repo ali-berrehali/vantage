@@ -32,6 +32,27 @@ MIT, Copyright (c) 2026 Ali Berrehail.
 - React Router v7 (client-side routing)
 - Vitest + Playwright for testing (Phase 2 onwards)
 
+## Polyglot
+
+The same workspace dataset is produced, served, computed, reported
+on, and stored by five more languages — each doing a job the web app
+cannot do alone, each tested, none of it dead code:
+
+- **Rust** (`cli/`) — `vantage-cli`: weekly/churn reports, analytics
+  summary, record listings over `data/seed.json`.
+- **Go** (`server/`) — read-only JSON API over the dataset, plus
+  pre-computed `/api/analytics`; the reference backend for the
+  `RestDataProvider` stub.
+- **C++** (`cpp/`) — analytics library (revenue, retention, funnel)
+  mirroring `src/analytics/analytics.ts` exactly.
+- **Python** (`scripts/`) — seed-data generator / ETL: the single
+  source of truth, emitting `data/seed.json` and `db/seed.sql`.
+- **SQL** (`db/`) — PostgreSQL schema for the whole data model, with
+  constraints, indexes, and two views.
+
+Full detail, per-language build/test commands, and line counts:
+[`docs/POLYGLOT.md`](docs/POLYGLOT.md).
+
 ## Architecture (summary)
 
 ```

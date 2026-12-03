@@ -1,0 +1,503 @@
+{
+  "kpis": [
+    {
+      "id": "mrr",
+      "label": "Monthly recurring revenue",
+      "value": "$48,290",
+      "delta": "+12.4%",
+      "delta_direction": "up",
+      "hint": "Up 12.4 percent versus last month"
+    },
+    {
+      "id": "active-users",
+      "label": "Active workspaces",
+      "value": "1,284",
+      "delta": "+8.1%",
+      "delta_direction": "up",
+      "hint": "Up 8.1 percent versus last month"
+    },
+    {
+      "id": "churn",
+      "label": "Monthly churn rate",
+      "value": "2.1%",
+      "delta": "-0.4 pts",
+      "delta_direction": "down",
+      "hint": "Down 0.4 points versus last month; lower is better"
+    },
+    {
+      "id": "ai-tasks",
+      "label": "AI tasks completed",
+      "value": "9,412",
+      "delta": "+31.7%",
+      "delta_direction": "up",
+      "hint": "Up 31.7 percent versus last month"
+    }
+  ],
+  "revenue": [
+    {
+      "id": "r1",
+      "month": "Jan",
+      "revenue": 28400
+    },
+    {
+      "id": "r2",
+      "month": "Feb",
+      "revenue": 30100
+    },
+    {
+      "id": "r3",
+      "month": "Mar",
+      "revenue": 29750
+    },
+    {
+      "id": "r4",
+      "month": "Apr",
+      "revenue": 32400
+    },
+    {
+      "id": "r5",
+      "month": "May",
+      "revenue": 31800
+    },
+    {
+      "id": "r6",
+      "month": "Jun",
+      "revenue": 35200
+    },
+    {
+      "id": "r7",
+      "month": "Jul",
+      "revenue": 37900
+    },
+    {
+      "id": "r8",
+      "month": "Aug",
+      "revenue": 36800
+    },
+    {
+      "id": "r9",
+      "month": "Sep",
+      "revenue": 40100
+    },
+    {
+      "id": "r10",
+      "month": "Oct",
+      "revenue": 43500
+    },
+    {
+      "id": "r11",
+      "month": "Nov",
+      "revenue": 46200
+    },
+    {
+      "id": "r12",
+      "month": "Dec",
+      "revenue": 48290
+    }
+  ],
+  "projects": [
+    {
+      "id": "p1",
+      "name": "Northwind onboarding revamp",
+      "owner": "A. Haddad",
+      "status": "active",
+      "progress": 72,
+      "health": "on-track"
+    },
+    {
+      "id": "p2",
+      "name": "Acme billing migration",
+      "owner": "S. Moreau",
+      "status": "active",
+      "progress": 45,
+      "health": "at-risk"
+    },
+    {
+      "id": "p3",
+      "name": "Helios AI assistant rollout",
+      "owner": "J. Okafor",
+      "status": "active",
+      "progress": 88,
+      "health": "on-track"
+    },
+    {
+      "id": "p4",
+      "name": "Beacon mobile app launch",
+      "owner": "L. Fontaine",
+      "status": "paused",
+      "progress": 30,
+      "health": "blocked"
+    }
+  ],
+  "cohorts": [
+    {
+      "id": "c1",
+      "cohort": "Jan",
+      "customers": 120,
+      "retained": [
+        120,
+        118,
+        115,
+        113,
+        111,
+        109
+      ]
+    },
+    {
+      "id": "c2",
+      "cohort": "Feb",
+      "customers": 140,
+      "retained": [
+        140,
+        137,
+        134,
+        132,
+        130
+      ]
+    },
+    {
+      "id": "c3",
+      "cohort": "Mar",
+      "customers": 165,
+      "retained": [
+        165,
+        162,
+        158,
+        155
+      ]
+    },
+    {
+      "id": "c4",
+      "cohort": "Apr",
+      "customers": 150,
+      "retained": [
+        150,
+        147,
+        144
+      ]
+    },
+    {
+      "id": "c5",
+      "cohort": "May",
+      "customers": 180,
+      "retained": [
+        180,
+        176
+      ]
+    },
+    {
+      "id": "c6",
+      "cohort": "Jun",
+      "customers": 210,
+      "retained": [
+        210
+      ]
+    }
+  ],
+  "funnel": [
+    {
+      "id": "f1",
+      "stage": "Signed up",
+      "count": 4820
+    },
+    {
+      "id": "f2",
+      "stage": "Started trial",
+      "count": 2940
+    },
+    {
+      "id": "f3",
+      "stage": "Paid",
+      "count": 1284
+    }
+  ],
+  "work_items": [
+    {
+      "id": "w1",
+      "title": "Map the current onboarding flow",
+      "project_id": "p1",
+      "project": "Northwind onboarding revamp",
+      "status": "done",
+      "assignee": "A. Haddad",
+      "priority": "high",
+      "due_date": "2026-12-02",
+      "completed_date": "2026-12-01"
+    },
+    {
+      "id": "w2",
+      "title": "Draft the new welcome email sequence",
+      "project_id": "p1",
+      "project": "Northwind onboarding revamp",
+      "status": "doing",
+      "assignee": "S. Moreau",
+      "priority": "medium",
+      "due_date": "2026-12-09",
+      "completed_date": null
+    },
+    {
+      "id": "w3",
+      "title": "Prototype the guided setup checklist",
+      "project_id": "p1",
+      "project": "Northwind onboarding revamp",
+      "status": "todo",
+      "assignee": "J. Okafor",
+      "priority": "high",
+      "due_date": "2026-12-16",
+      "completed_date": null
+    },
+    {
+      "id": "w4",
+      "title": "Audit legacy invoices for mismatched totals",
+      "project_id": "p2",
+      "project": "Acme billing migration",
+      "status": "done",
+      "assignee": "S. Moreau",
+      "priority": "high",
+      "due_date": "2026-12-03",
+      "completed_date": "2026-12-03"
+    },
+    {
+      "id": "w5",
+      "title": "Migrate proration rules to the new engine",
+      "project_id": "p2",
+      "project": "Acme billing migration",
+      "status": "doing",
+      "assignee": "L. Fontaine",
+      "priority": "high",
+      "due_date": "2026-12-11",
+      "completed_date": null
+    },
+    {
+      "id": "w6",
+      "title": "Write the billing cutover runbook",
+      "project_id": "p2",
+      "project": "Acme billing migration",
+      "status": "todo",
+      "assignee": "A. Haddad",
+      "priority": "medium",
+      "due_date": "2026-12-18",
+      "completed_date": null
+    },
+    {
+      "id": "w7",
+      "title": "Ship the grounded-answer citations UI",
+      "project_id": "p3",
+      "project": "Helios AI assistant rollout",
+      "status": "done",
+      "assignee": "J. Okafor",
+      "priority": "medium",
+      "due_date": "2026-12-01",
+      "completed_date": "2026-11-30"
+    },
+    {
+      "id": "w8",
+      "title": "Add saved prompts to the AI workspace",
+      "project_id": "p3",
+      "project": "Helios AI assistant rollout",
+      "status": "doing",
+      "assignee": "J. Okafor",
+      "priority": "medium",
+      "due_date": "2026-12-10",
+      "completed_date": null
+    },
+    {
+      "id": "w9",
+      "title": "Measure answer grounding rate for the week",
+      "project_id": "p3",
+      "project": "Helios AI assistant rollout",
+      "status": "todo",
+      "assignee": "S. Moreau",
+      "priority": "low",
+      "due_date": "2026-12-17",
+      "completed_date": null
+    },
+    {
+      "id": "w10",
+      "title": "Fix the launch-blocking login crash",
+      "project_id": "p4",
+      "project": "Beacon mobile app launch",
+      "status": "doing",
+      "assignee": "L. Fontaine",
+      "priority": "high",
+      "due_date": "2026-12-08",
+      "completed_date": null
+    },
+    {
+      "id": "w11",
+      "title": "Prepare the app-store screenshots",
+      "project_id": "p4",
+      "project": "Beacon mobile app launch",
+      "status": "todo",
+      "assignee": "A. Haddad",
+      "priority": "medium",
+      "due_date": "2026-12-15",
+      "completed_date": null
+    },
+    {
+      "id": "w12",
+      "title": "Draft the launch announcement post",
+      "project_id": "p4",
+      "project": "Beacon mobile app launch",
+      "status": "todo",
+      "assignee": "L. Fontaine",
+      "priority": "low",
+      "due_date": "2026-12-19",
+      "completed_date": null
+    }
+  ],
+  "cycles": [
+    {
+      "id": "cy1",
+      "name": "Cycle 7 — December launch push",
+      "start_date": "2026-12-01",
+      "end_date": "2026-12-14",
+      "work_item_ids": [
+        "w1",
+        "w2",
+        "w3",
+        "w4",
+        "w5",
+        "w7",
+        "w8",
+        "w10"
+      ]
+    },
+    {
+      "id": "cy2",
+      "name": "Cycle 8 — Cutover and polish",
+      "start_date": "2026-12-15",
+      "end_date": "2026-12-28",
+      "work_item_ids": [
+        "w6",
+        "w9",
+        "w11",
+        "w12"
+      ]
+    },
+    {
+      "id": "cy3",
+      "name": "Cycle 9 — Planning (empty)",
+      "start_date": "2026-12-29",
+      "end_date": "2027-01-11",
+      "work_item_ids": []
+    }
+  ],
+  "members": [
+    {
+      "id": "m1",
+      "name": "Ali Berrehail",
+      "email": "admin@vantage.demo",
+      "role": "admin",
+      "status": "active",
+      "joined_date": "2026-01-15"
+    },
+    {
+      "id": "m2",
+      "name": "Sara Moreau",
+      "email": "member@vantage.demo",
+      "role": "member",
+      "status": "active",
+      "joined_date": "2026-02-03"
+    },
+    {
+      "id": "m3",
+      "name": "Jon Okafor",
+      "email": "viewer@vantage.demo",
+      "role": "viewer",
+      "status": "active",
+      "joined_date": "2026-03-10"
+    },
+    {
+      "id": "m4",
+      "name": "Lena Fontaine",
+      "email": "lena@vantage.demo",
+      "role": "member",
+      "status": "active",
+      "joined_date": "2026-04-22"
+    },
+    {
+      "id": "m5",
+      "name": "Marco Reyes",
+      "email": "marco@vantage.demo",
+      "role": "member",
+      "status": "active",
+      "joined_date": "2026-06-08"
+    },
+    {
+      "id": "m6",
+      "name": "Priya Nair",
+      "email": "priya@vantage.demo",
+      "role": "viewer",
+      "status": "active",
+      "joined_date": "2026-09-14"
+    },
+    {
+      "id": "m7",
+      "name": "Tom Becker",
+      "email": "tom@vantage.demo",
+      "role": "member",
+      "status": "invited",
+      "joined_date": "2026-11-30"
+    }
+  ],
+  "invites": [
+    {
+      "id": "i1",
+      "email": "nina@vantage.demo",
+      "role": "member",
+      "status": "pending",
+      "sent_date": "2026-12-01"
+    },
+    {
+      "id": "i2",
+      "email": "omar@vantage.demo",
+      "role": "viewer",
+      "status": "pending",
+      "sent_date": "2026-12-02"
+    },
+    {
+      "id": "i3",
+      "email": "priya@vantage.demo",
+      "role": "viewer",
+      "status": "accepted",
+      "sent_date": "2026-09-14"
+    }
+  ],
+  "activity_log": [
+    {
+      "id": "a1",
+      "actor": "Ali Berrehail",
+      "action": "invited",
+      "target": "Priya Nair",
+      "timestamp": "2026-09-14T09:12:00Z"
+    },
+    {
+      "id": "a2",
+      "actor": "Ali Berrehail",
+      "action": "changed the role of",
+      "target": "Sara Moreau from viewer to member",
+      "timestamp": "2026-10-05T14:30:00Z"
+    },
+    {
+      "id": "a3",
+      "actor": "Ali Berrehail",
+      "action": "invited",
+      "target": "Tom Becker",
+      "timestamp": "2026-11-30T11:05:00Z"
+    },
+    {
+      "id": "a4",
+      "actor": "Ali Berrehail",
+      "action": "invited",
+      "target": "nina@vantage.demo",
+      "timestamp": "2026-12-01T10:20:00Z"
+    },
+    {
+      "id": "a5",
+      "actor": "Ali Berrehail",
+      "action": "invited",
+      "target": "omar@vantage.demo",
+      "timestamp": "2026-12-02T15:44:00Z"
+    }
+  ]
+}

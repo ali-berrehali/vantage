@@ -4,3 +4,9 @@ dist
 .env.*
 !.env.example
 coverage/
+# Polyglot build outputs (never committed)
+cli/target/
+cpp/build/
+__pycache__/
+.pytest_cache/
+server/vantage-server

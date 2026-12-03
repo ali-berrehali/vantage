@@ -1,4 +1,4 @@
-# Accessibility baseline — Phase 2 + Phase 3 + Phase 4 (Analytics)
+# Accessibility baseline — Phase 2 + Phase 3 + Phase 4 (Analytics + Projects)
 
 Audit date: 3 December 2026. Tool: axe-core 4.14 via vitest-axe 0.1.0,
 run in Vitest (jsdom) — see `src/test/a11y.test.tsx`. Token contrast is
@@ -13,10 +13,22 @@ asserted separately in `src/test/tokens.test.ts` (see below).
 | AI Workspace (`/ai-workspace`, signed in as admin) | **0 violations** (Phase 3) |
 | Command palette (opened with Ctrl+K on the Dashboard) | **0 violations** (Phase 3) |
 | Analytics (`/analytics`, signed in as admin) | **0 violations** (Phase 4) |
+| Projects board (`/projects`, signed in as admin) | **0 violations** (Phase 4) |
+| Projects cycles, list, and modules tabs (`/projects`, signed in as admin) | **0 violations** (Phase 4) |
 
 ## Violations found and fixed
 
-### Phase 4
+### Phase 4 (Projects)
+
+No violations found on the Projects page on the first run — board,
+cycles, list, and modules tabs all audited. The board was built with
+the same patterns that passed in earlier phases: move actions are
+native `<button>`s with aria-labels naming the card and the target
+column (disabled at the column ends), columns are `<section>`s with
+`aria-label` and item counts, the burndown is `<svg role="img">` with
+a text summary plus a full data table as text alternative, tabs use
+the ARIA tabs pattern, and moves are announced via a `role="status"`
+live region.
 
 No violations found on the Analytics page on the first run. The page
 was built with the same patterns that passed in earlier phases:
@@ -84,4 +96,4 @@ That check found a real issue, fixed in this phase:
   the interaction tests (`src/test/ui.test.tsx`): Button Enter
   activation, Modal Escape + Tab trap, Tabs arrow-key navigation,
   Table sort buttons, Select/Input native keyboard behaviour.
-- No violations were left unfixed on the two audited pages.
+- No violations were left unfixed on any audited page.

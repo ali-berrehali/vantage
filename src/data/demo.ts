@@ -57,10 +57,47 @@ export interface Project {
   health: ProjectHealth
 }
 
+/** Kanban column a work item sits in (Phase 4, projects). */
+export type WorkItemStatus = 'todo' | 'doing' | 'done'
+
+export type WorkItemPriority = 'low' | 'medium' | 'high'
+
+/**
+ * One unit of work on a project board. `dueDate` and `completedDate`
+ * are ISO dates (YYYY-MM-DD). `completedDate` is set only when the
+ * item is done, and is what the cycle burndown counts.
+ */
+export interface WorkItem {
+  id: string
+  title: string
+  projectId: string
+  /** Project name, denormalised for display (projects are the source of truth). */
+  project: string
+  status: WorkItemStatus
+  assignee: string
+  priority: WorkItemPriority
+  dueDate: string
+  completedDate?: string
+}
+
+/**
+ * One time-boxed cycle (sprint). `workItemIds` is the cycle scope;
+ * items not listed here are not counted in its burndown.
+ */
+export interface Cycle {
+  id: string
+  name: string
+  /** ISO dates (YYYY-MM-DD), inclusive on both ends. */
+  startDate: string
+  endDate: string
+  workItemIds: string[]
+}
+
 export const aiSuggestions: string[] = [
   'Summarize this week’s churn risk',
   'Draft the Q1 revenue report',
   'Which projects need attention today?',
   'What is the funnel conversion rate?',
   'How is retention doing?',
+  'How many work items are in progress?',
 ]

@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
@@ -9,6 +10,7 @@ import { DataProvider } from '../data/DataProvider'
 import { ToastProvider } from '../components/ui/Toast'
 import AiWorkspacePage from '../pages/AiWorkspacePage'
 import AnalyticsPage from '../pages/AnalyticsPage'
+import ProjectsPage from '../pages/ProjectsPage'
 import SignInPage from '../pages/SignInPage'
 
 beforeEach(() => {
@@ -70,6 +72,54 @@ describe('axe accessibility baseline', () => {
     await screen.findByText('Cohort retention')
     const results = await axe(container)
     expect(results).toHaveNoViolations()
+  })
+
+  it('Projects page board (signed in as admin) has no axe violations', async () => {
+    sessionStorage.setItem('vantage-demo-user', JSON.stringify(demoUsers[0]))
+    const { container } = render(
+      <MemoryRouter initialEntries={['/projects']}>
+        <AuthProvider>
+          <DataProvider>
+            <ToastProvider>
+              <Routes>
+                <Route path="/projects" element={<ProjectsPage />} />
+              </Routes>
+            </ToastProvider>
+          </DataProvider>
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+    await screen.findByText('Map the current onboarding flow')
+    const results = await axe(container)
+    expect(results).toHaveNoViolations()
+  })
+
+  it('Projects page cycles, list, and modules tabs have no axe violations', async () => {
+    sessionStorage.setItem('vantage-demo-user', JSON.stringify(demoUsers[0]))
+    const user = userEvent.setup()
+    const { container } = render(
+      <MemoryRouter initialEntries={['/projects']}>
+        <AuthProvider>
+          <DataProvider>
+            <ToastProvider>
+              <Routes>
+                <Route path="/projects" element={<ProjectsPage />} />
+              </Routes>
+            </ToastProvider>
+          </DataProvider>
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+    await screen.findByText('Map the current onboarding flow')
+    await user.click(screen.getByRole('tab', { name: 'Cycles' }))
+    await screen.findByText(/Cycle 7 — December launch push runs/)
+    expect(await axe(container)).toHaveNoViolations()
+    await user.click(screen.getByRole('tab', { name: 'List' }))
+    await screen.findByRole('table', { name: /All work items/ })
+    expect(await axe(container)).toHaveNoViolations()
+    await user.click(screen.getByRole('tab', { name: 'Modules' }))
+    await screen.findByLabelText('Northwind onboarding revamp module progress')
+    expect(await axe(container)).toHaveNoViolations()
   })
 
   it('Command palette (opened with Ctrl+K) has no axe violations', async () => {

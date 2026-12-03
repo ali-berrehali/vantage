@@ -92,6 +92,24 @@ export function buildWeeklyReport(snapshot: WorkspaceSnapshot): GeneratedReport 
         `- ${p.name}: ${p.progress}% complete, ${p.health.replace('-', ' ')}, ${p.status}, owner ${p.owner}.`,
     ),
     '',
+    '## Work items',
+    '',
+    ...((snapshot.workItems ?? []).length > 0
+      ? [
+          `- ${snapshot.workItems!.filter((item) => item.status === 'todo').length} to do, ` +
+            `${snapshot.workItems!.filter((item) => item.status === 'doing').length} in progress, ` +
+            `${snapshot.workItems!.filter((item) => item.status === 'done').length} done, ` +
+            `of ${snapshot.workItems!.length} work items in total.`,
+          ...snapshot.projects.map((p) => {
+            const scoped = (snapshot.workItems ?? []).filter(
+              (item) => item.projectId === p.id,
+            )
+            const done = scoped.filter((item) => item.status === 'done').length
+            return `- ${p.name}: ${done} of ${scoped.length} work items done.`
+          }),
+        ]
+      : ['- No work items are stored in this workspace.']),
+    '',
     '## What needs attention today',
     '',
     ...(insights.length > 0

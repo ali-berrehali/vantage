@@ -83,6 +83,20 @@ Backups (also verified free): `clarity`, `orbit`.
   axe 0 violations on the Analytics page.
 - Projects: kanban board with drag-and-drop, list/calendar views,
   cycles (sprints) with burndown, modules with progress roll-ups.
+  ✅ DONE 3 Dec 2026 — Projects page at `/projects` (Tabs: Board /
+  Cycles / List / Modules): 12 work items seeded from the 4 demo
+  projects, keyboard move buttons first (aria-labelled, disabled at
+  the ends, live-region announcements) with HTML5 drag-and-drop on
+  the same move logic, moves update the provider; cycles with an
+  original SVG burndown (ideal vs actual, data table as text
+  alternative, empty / not-started / ended edge cases handled);
+  list view on the Table component; module roll-ups per project with
+  Progress (Northwind 33%, Acme 33%, Helios 33%, Beacon 0%). AI
+  layer cites work items and cycles (counts by status, per-project
+  counts, cycle scope) and the weekly report lists work-item totals.
+  29 new tests; coverage src/projects 100%, src/ai 98.36%, src/data
+  99.31%, src/pages 94.35% (ProjectsPage 96.41%); axe 0 violations
+  on the board and on the cycles/list/modules tabs.
 - Team: members, invites, roles & permissions, activity log.
 - Settings & billing: workspace settings, plan/billing screens (UI +
   data model; payments stubbed, no real charges).

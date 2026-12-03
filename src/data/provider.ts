@@ -7,7 +7,7 @@
  * backend is configured (Phase 4+).
  */
 
-import type { Cohort, FunnelStage, Kpi, Project, RevenuePoint } from './demo'
+import type { Cohort, Cycle, FunnelStage, Kpi, Project, RevenuePoint, WorkItem } from './demo'
 
 export interface ListOptions<T> {
   /** Exact-match filters: every provided field must equal the record's value. */
@@ -287,6 +287,8 @@ export interface DemoProviders {
   projectProvider: DataProvider<Project>
   cohortProvider: DataProvider<Cohort>
   funnelProvider: DataProvider<FunnelStage>
+  workItemProvider: DataProvider<WorkItem>
+  cycleProvider: DataProvider<Cycle>
 }
 
 /**
@@ -313,6 +315,60 @@ export const seedFunnel: FunnelStage[] = [
   { id: 'f3', stage: 'Paid', count: 1284 },
 ]
 
+/**
+ * Demo work items (Phase 4, projects). Three per demo project, spread
+ * across the board so every column has cards. Done items carry the
+ * date they were completed, which the cycle burndown counts.
+ */
+export const seedWorkItems: WorkItem[] = [
+  // Northwind onboarding revamp (p1)
+  { id: 'w1', title: 'Map the current onboarding flow', projectId: 'p1', project: 'Northwind onboarding revamp', status: 'done', assignee: 'A. Haddad', priority: 'high', dueDate: '2026-12-02', completedDate: '2026-12-01' },
+  { id: 'w2', title: 'Draft the new welcome email sequence', projectId: 'p1', project: 'Northwind onboarding revamp', status: 'doing', assignee: 'S. Moreau', priority: 'medium', dueDate: '2026-12-09' },
+  { id: 'w3', title: 'Prototype the guided setup checklist', projectId: 'p1', project: 'Northwind onboarding revamp', status: 'todo', assignee: 'J. Okafor', priority: 'high', dueDate: '2026-12-16' },
+  // Acme billing migration (p2)
+  { id: 'w4', title: 'Audit legacy invoices for mismatched totals', projectId: 'p2', project: 'Acme billing migration', status: 'done', assignee: 'S. Moreau', priority: 'high', dueDate: '2026-12-03', completedDate: '2026-12-03' },
+  { id: 'w5', title: 'Migrate proration rules to the new engine', projectId: 'p2', project: 'Acme billing migration', status: 'doing', assignee: 'L. Fontaine', priority: 'high', dueDate: '2026-12-11' },
+  { id: 'w6', title: 'Write the billing cutover runbook', projectId: 'p2', project: 'Acme billing migration', status: 'todo', assignee: 'A. Haddad', priority: 'medium', dueDate: '2026-12-18' },
+  // Helios AI assistant rollout (p3)
+  { id: 'w7', title: 'Ship the grounded-answer citations UI', projectId: 'p3', project: 'Helios AI assistant rollout', status: 'done', assignee: 'J. Okafor', priority: 'medium', dueDate: '2026-12-01', completedDate: '2026-11-30' },
+  { id: 'w8', title: 'Add saved prompts to the AI workspace', projectId: 'p3', project: 'Helios AI assistant rollout', status: 'doing', assignee: 'J. Okafor', priority: 'medium', dueDate: '2026-12-10' },
+  { id: 'w9', title: 'Measure answer grounding rate for the week', projectId: 'p3', project: 'Helios AI assistant rollout', status: 'todo', assignee: 'S. Moreau', priority: 'low', dueDate: '2026-12-17' },
+  // Beacon mobile app launch (p4)
+  { id: 'w10', title: 'Fix the launch-blocking login crash', projectId: 'p4', project: 'Beacon mobile app launch', status: 'doing', assignee: 'L. Fontaine', priority: 'high', dueDate: '2026-12-08' },
+  { id: 'w11', title: 'Prepare the app-store screenshots', projectId: 'p4', project: 'Beacon mobile app launch', status: 'todo', assignee: 'A. Haddad', priority: 'medium', dueDate: '2026-12-15' },
+  { id: 'w12', title: 'Draft the launch announcement post', projectId: 'p4', project: 'Beacon mobile app launch', status: 'todo', assignee: 'L. Fontaine', priority: 'low', dueDate: '2026-12-19' },
+]
+
+/**
+ * Demo cycles (Phase 4, projects). The active cycle covers the first
+ * two weeks of December 2026 and scopes the items due in that window;
+ * the second cycle starts after it, and the third is an empty cycle
+ * used to exercise the empty-burndown edge case.
+ */
+export const seedCycles: Cycle[] = [
+  {
+    id: 'cy1',
+    name: 'Cycle 7 — December launch push',
+    startDate: '2026-12-01',
+    endDate: '2026-12-14',
+    workItemIds: ['w1', 'w2', 'w3', 'w4', 'w5', 'w7', 'w8', 'w10'],
+  },
+  {
+    id: 'cy2',
+    name: 'Cycle 8 — Cutover and polish',
+    startDate: '2026-12-15',
+    endDate: '2026-12-28',
+    workItemIds: ['w6', 'w9', 'w11', 'w12'],
+  },
+  {
+    id: 'cy3',
+    name: 'Cycle 9 — Planning (empty)',
+    startDate: '2026-12-29',
+    endDate: '2027-01-11',
+    workItemIds: [],
+  },
+]
+
 /** Fresh demo providers, each seeded with the demo dataset. */
 export function createDemoProviders(): DemoProviders {
   return {
@@ -321,5 +377,7 @@ export function createDemoProviders(): DemoProviders {
     projectProvider: new InMemoryDataProvider<Project>(seedProjects),
     cohortProvider: new InMemoryDataProvider<Cohort>(seedCohorts),
     funnelProvider: new InMemoryDataProvider<FunnelStage>(seedFunnel),
+    workItemProvider: new InMemoryDataProvider<WorkItem>(seedWorkItems),
+    cycleProvider: new InMemoryDataProvider<Cycle>(seedCycles),
   }
 }

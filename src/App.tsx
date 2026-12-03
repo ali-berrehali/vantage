@@ -11,6 +11,7 @@ import AiWorkspacePage from './pages/AiWorkspacePage'
 import AnalyticsPage from './pages/AnalyticsPage'
 import DashboardPage from './pages/DashboardPage'
 import PlaceholderPage from './pages/PlaceholderPage'
+import ProjectsPage from './pages/ProjectsPage'
 import SignInPage from './pages/SignInPage'
 
 function Header({ onOpenPalette }: { onOpenPalette: () => void }) {
@@ -132,16 +133,7 @@ export default function App() {
                 <Route path="/analytics" element={<AnalyticsPage />} />
                 <Route path="/ai-workspace" element={<AiWorkspacePage />} />
                 <Route path="/ai" element={<AiWorkspacePage />} />
-                <Route
-                  path="/projects"
-                  element={
-                    <PlaceholderPage
-                      title="Projects"
-                      phase="Phase 4"
-                      description="Kanban boards, sprints, and project timelines for every team in the workspace."
-                    />
-                  }
-                />
+                <Route path="/projects" element={<ProjectsPage />} />
                 <Route
                   path="/team"
                   element={

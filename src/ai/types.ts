@@ -7,12 +7,12 @@
  * replacement behind an environment key.
  */
 
-import type { Cohort, FunnelStage, Kpi, Project, RevenuePoint } from '../data/demo'
+import type { Cohort, Cycle, FunnelStage, Kpi, Project, RevenuePoint, WorkItem } from '../data/demo'
 
 /** One workspace record an answer is grounded in. */
 export interface AiCitation {
   id: string
-  kind: 'kpi' | 'revenue' | 'project' | 'cohort' | 'funnel'
+  kind: 'kpi' | 'revenue' | 'project' | 'cohort' | 'funnel' | 'work-item' | 'cycle'
   /** Short label shown with the answer, e.g. a project name. */
   label: string
   /** The exact figure or fact the answer uses. */
@@ -48,6 +48,10 @@ export interface WorkspaceSnapshot {
   cohorts?: Cohort[]
   /** Signup → trial → paid funnel stages (Phase 4 analytics). */
   funnel?: FunnelStage[]
+  /** Work items on the project boards (Phase 4 projects). */
+  workItems?: WorkItem[]
+  /** Time-boxed cycles (Phase 4 projects). */
+  cycles?: Cycle[]
 }
 
 export interface AiProvider {

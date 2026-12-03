@@ -8,7 +8,7 @@
  */
 
 import { averageRetention, computeCohortRetention, computeFunnelRates } from '../analytics/analytics'
-import type { Cohort, FunnelStage, Kpi, Project, RevenuePoint } from '../data/demo'
+import type { Cohort, Cycle, FunnelStage, Kpi, Project, RevenuePoint, WorkItem } from '../data/demo'
 import type { AiAnswer, AiCitation, AiProvider, WorkspaceSnapshot } from './types'
 
 const money = (n: number) => `$${n.toLocaleString('en-US')}`
@@ -65,6 +65,28 @@ function funnelCitation(stage: FunnelStage, rate: string): AiCitation {
   }
 }
 
+function workItemCitation(item: WorkItem): AiCitation {
+  return {
+    id: item.id,
+    kind: 'work-item',
+    label: item.title,
+    detail:
+      `${item.title}: ${item.status}, project ${item.project}, ` +
+      `assignee ${item.assignee}, ${item.priority} priority, due ${item.dueDate}`,
+  }
+}
+
+function cycleCitation(cycle: Cycle, inScope: number, done: number): AiCitation {
+  return {
+    id: cycle.id,
+    kind: 'cycle',
+    label: cycle.name,
+    detail:
+      `${cycle.name}: ${cycle.startDate} to ${cycle.endDate}, ` +
+      `${inScope} work items in scope, ${done} done`,
+  }
+}
+
 function findKpi(kpis: Kpi[], id: string): Kpi | undefined {
   return kpis.find((kpi) => kpi.id === id)
 }
@@ -77,8 +99,8 @@ function pctChange(first: number, last: number): string {
 export const NO_GROUNDING_TEXT =
   'I do not have workspace data on that, so I cannot answer it with ' +
   'figures. Ask me about revenue, churn, active workspaces, AI tasks, ' +
-  'retention, the signup funnel, or project health — those are the ' +
-  'records I can cite.'
+  'retention, the signup funnel, project health, work items, or cycles — ' +
+  'those are the records I can cite.'
 
 function refusal(): AiAnswer {
   return { text: NO_GROUNDING_TEXT, citations: [], grounded: false }
@@ -254,6 +276,88 @@ function projectAnswer(snapshot: WorkspaceSnapshot, q: string): AiAnswer | null 
   }
 }
 
+const WORK_ITEM_STATUS_WORDS = [
+  { status: 'doing' as const, words: ['in progress', 'doing', 'in-progress'] },
+  { status: 'todo' as const, words: ['to do', 'todo', 'not started', 'backlog'] },
+  { status: 'done' as const, words: ['done', 'completed', 'finished'] },
+] as const
+
+/**
+ * Answers work-item questions from the snapshot only: counts by
+ * status, optionally scoped to a project named in the question.
+ * Returns null when the question is not about work items, so the
+ * engine falls through to the refusal instead of inventing figures.
+ */
+function workItemsAnswer(snapshot: WorkspaceSnapshot, q: string): AiAnswer | null {
+  if (!q.includes('work item') && !q.includes('in progress')) {
+    return null
+  }
+  const items = snapshot.workItems ?? []
+  if (items.length === 0) return null
+  const project = snapshot.projects.find((p) => q.includes(p.name.toLowerCase()))
+  const scoped = project
+    ? items.filter((item) => item.projectId === project.id)
+    : items
+  if (scoped.length === 0) return null
+  const statusMatch = WORK_ITEM_STATUS_WORDS.find(({ words }) =>
+    words.some((word) => q.includes(word)),
+  )
+  const scopeText = project ? ` in ${project.name}` : ''
+  if (statusMatch) {
+    const matching = scoped.filter((item) => item.status === statusMatch.status)
+    const statusLabel =
+      statusMatch.status === 'doing'
+        ? 'in progress'
+        : statusMatch.status === 'done'
+          ? 'done'
+          : 'to do'
+    return {
+      grounded: true,
+      citations: matching.map(workItemCitation),
+      text:
+        `${matching.length} work item${matching.length === 1 ? ' is' : 's are'} ` +
+        `${statusLabel}${scopeText}` +
+        (matching.length > 0
+          ? `:\n${matching.map((item) => `- ${item.title} (assignee ${item.assignee}, ${item.priority} priority, due ${item.dueDate}).`).join('\n')}`
+          : '.'),
+    }
+  }
+  const todo = scoped.filter((item) => item.status === 'todo').length
+  const doing = scoped.filter((item) => item.status === 'doing').length
+  const done = scoped.filter((item) => item.status === 'done').length
+  return {
+    grounded: true,
+    citations: scoped.map(workItemCitation),
+    text:
+      `There are ${scoped.length} work items${scopeText}: ${todo} to do, ` +
+      `${doing} in progress, ${done} done.`,
+  }
+}
+
+/** Answers cycle questions: scope, dates, and done counts per cycle. */
+function cycleAnswer(snapshot: WorkspaceSnapshot, q: string): AiAnswer | null {
+  if (!q.includes('cycle') && !q.includes('sprint')) return null
+  const cycles = snapshot.cycles ?? []
+  const items = snapshot.workItems ?? []
+  if (cycles.length === 0) return null
+  const named = cycles.find((cycle) => q.includes(cycle.name.toLowerCase()))
+  const scoped = named ? [named] : cycles
+  const lines = scoped.map((cycle) => {
+    const inScope = items.filter((item) => cycle.workItemIds.includes(item.id))
+    const done = inScope.filter((item) => item.status === 'done').length
+    return `- ${cycle.name}: ${cycle.startDate} to ${cycle.endDate}, ${inScope.length} work items in scope, ${done} done.`
+  })
+  return {
+    grounded: true,
+    citations: scoped.map((cycle) => {
+      const inScope = items.filter((item) => cycle.workItemIds.includes(item.id))
+      const done = inScope.filter((item) => item.status === 'done').length
+      return cycleCitation(cycle, inScope.length, done)
+    }),
+    text: `Cycles in this workspace:\n${lines.join('\n')}`,
+  }
+}
+
 function greetingAnswer(): AiAnswer {
   return {
     grounded: true,
@@ -261,8 +365,8 @@ function greetingAnswer(): AiAnswer {
     text:
       'I answer from workspace data only, and I cite every record I use. ' +
       'Ask me about revenue, churn, retention, the signup funnel, active ' +
-      'workspaces, AI tasks, a project by name, or which projects need ' +
-      'attention today.',
+      'workspaces, AI tasks, a project by name, work items in progress, ' +
+      'cycles, or which projects need attention today.',
   }
 }
 
@@ -291,6 +395,16 @@ export class LocalAiEngine implements AiProvider {
       q.includes('which projects')
     ) {
       return attentionAnswer(snapshot)
+    }
+    if (q.includes('cycle') || q.includes('sprint')) {
+      return cycleAnswer(snapshot, q) ?? refusal()
+    }
+    if (
+      q.includes('work item') ||
+      q.includes('in progress') ||
+      q.includes('in-progress')
+    ) {
+      return workItemsAnswer(snapshot, q) ?? refusal()
     }
     if (
       q.includes('summar') ||

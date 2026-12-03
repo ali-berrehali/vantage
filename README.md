@@ -1,4 +1,4 @@
-# Vantage — AI-powered B2B SaaS Dashboard
+![Vantage — AI-powered B2B SaaS Dashboard](assets/vantage-banner.png)
 
 Vantage is an AI-powered B2B SaaS dashboard (AI workspace), built **from
 scratch** in React + TypeScript + Tailwind CSS. One workspace for a whole

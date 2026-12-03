@@ -1,0 +1,100 @@
+# Phased plan — Vantage
+
+Huge scope, built in phases like the earlier giant projects. Each phase
+ends with a verified, working slice — never a half-broken tree.
+
+## Name options (checked 3 Dec 2026 — all free under `ali-berrehali`)
+
+Checked against the GitHub API (`GET /repos/ali-berrehali/<name>` → 404
+for each, meaning no repository with that name exists under the account).
+The repository is created only after Ali approves a name.
+
+1. **Lumora** — `lumora`. From *lumen* (light) + *ora* (clarity): an AI
+   that brings clarity to business data. Short, pronounceable, brandable.
+2. **Auralis** — `auralis`. Evokes *aurora*: a dashboard that lights up
+   the whole business. Distinctive, easy to say, free as a repo name.
+3. **Vantage** — `vantage`. "A vantage point over your business" —
+   analytics positioning in one word; plain English, memorable.
+   **CHOSEN by Ali on 3 Dec 2026 — the project is Vantage.**
+
+Backups (also verified free): `clarity`, `orbit`.
+
+## Phase 1 — Research, plan, scaffold (this run) ✅
+
+- Research the architecture of Refine, Plane, and AFFiNE (ideas only).
+- Write the phased plan, name options, and design-system foundation.
+- Scaffold: Vite + React 19 + TypeScript (strict) + Tailwind v4 +
+  React Router v7; app shell with sidebar/header/routing; dashboard
+  slice (KPI cards, SVG revenue chart, projects table, AI panel with
+  canned demo replies); design tokens as code.
+- Verification: `npm run build` passes; README/docs contain zero
+  non-English text and zero references to any previous username; no
+  copied code (all files written from scratch in this run).
+- Done: this folder, building cleanly, with this plan.
+
+## Phase 2 — Design system, data layer, tests
+
+- Build the component library from `docs/DESIGN_SYSTEM.md`: Button,
+  Card, Input, Select, Badge, Table, Modal, Toast, Tabs, Progress.
+  Each with keyboard support, focus states, and Storybook-style usage
+  docs (in-repo examples, no extra tooling).
+- Replace the demo dataset with a typed **data-provider interface**
+  (list/get/create/update/delete) backed first by an in-memory store,
+  with a REST adapter stubbed — views never touch fetch directly.
+- Auth shell: sign-in page, route guards, role checks before rendering
+  (admin/member/viewer) — UI only, no real backend yet.
+- Tests: Vitest + Testing Library (components, data layer, tokens);
+  target ≥80% coverage on the data layer; `npm test` in CI.
+- Accessibility baseline: axe audit on every page, keyboard-only
+  walkthrough, AA contrast check on all token pairs.
+- Done: every component documented + tested; dashboard reads through
+  the provider; a11y audit clean.
+
+## Phase 3 — AI workspace
+
+- Full-screen AI Workspace page: conversation history, grounded answers
+  (the assistant cites workspace records), saved prompts, generated
+  reports (weekly digest, churn-risk summary) as exportable docs.
+- Provider-agnostic AI layer (`src/ai/`): one interface, two engines —
+  a local demo engine (rules + templates, no keys) and a pluggable
+  remote engine behind an environment key (never committed).
+- Command palette (Cmd/Ctrl+K): jump to pages, run AI actions, create
+  work items from a prompt.
+- AI-generated insights on the dashboard: "what needs attention today"
+  computed from workspace data, with reasons shown.
+- Done: assistant answers grounded questions from demo data with
+  citations; palette works keyboard-only; no secrets in the repo.
+
+## Phase 4 — Analytics, projects, team, settings
+
+- Analytics: revenue/retention/funnel charts, cohort table, exportable
+  CSV reports, scheduled email digests (UI + data model).
+- Projects: kanban board with drag-and-drop, list/calendar views,
+  cycles (sprints) with burndown, modules with progress roll-ups.
+- Team: members, invites, roles & permissions, activity log.
+- Settings & billing: workspace settings, plan/billing screens (UI +
+  data model; payments stubbed, no real charges).
+- Done: every sidebar section is a real working page on demo data;
+  kanban and cycles usable end-to-end.
+
+## Phase 5 — Polish, publish, case study
+
+- E2E tests (Playwright): sign-in → dashboard → AI question → create
+  project → kanban move → report export.
+- Performance: Lighthouse ≥90 on performance/accessibility/best
+  practices; bundle budget enforced in CI.
+- WCAG 2.2 AA audit across all pages; fix everything found.
+- Docs + case study: problem, research, architecture, design system,
+  measurable outcomes (build time, test counts, Lighthouse scores,
+  a11y results) — written as the portfolio case study.
+- Publish: create the GitHub repo under the approved name, MIT licence,
+  clean single-commit history, README + demo deploy.
+- Done: public repo live, demo link working, case study published.
+
+## Measurable outcomes (for the portfolio case study)
+
+- Phases shipped: 5/5, each verified before the next began.
+- Test counts per phase (unit + E2E), coverage %, Lighthouse scores,
+  a11y audit results (issues found → fixed).
+- Scope: pages, components, tokens, data models, AI actions — counted
+  at publish time.

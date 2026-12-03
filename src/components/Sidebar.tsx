@@ -1,4 +1,6 @@
 import { NavLink } from 'react-router-dom'
+import { roleLabels } from '../auth/demoUsers'
+import { useAuth } from '../auth/useAuth'
 
 const navItems = [
   { to: '/', label: 'Dashboard', end: true },
@@ -14,6 +16,7 @@ const navItems = [
  * Uses semantic <nav> with aria-current on the active link (WCAG).
  */
 export default function Sidebar() {
+  const { user } = useAuth()
   return (
     <aside
       aria-label="Primary"
@@ -74,8 +77,10 @@ export default function Sidebar() {
       </nav>
 
       <div className="border-t border-line p-4">
-        <p className="text-sm font-medium text-ink">Ali Berrehail</p>
-        <p className="text-xs text-ink-muted">Workspace admin</p>
+        <p className="text-sm font-medium text-ink">{user?.name ?? 'Signed out'}</p>
+        <p className="text-xs text-ink-muted">
+          {user ? `Workspace ${roleLabels[user.role].toLowerCase()}` : 'Not signed in'}
+        </p>
       </div>
     </aside>
   )

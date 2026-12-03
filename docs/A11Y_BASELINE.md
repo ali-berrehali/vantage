@@ -1,0 +1,62 @@
+# Accessibility baseline — Phase 2
+
+Audit date: 3 December 2026. Tool: axe-core 4.14 via vitest-axe 0.1.0,
+run in Vitest (jsdom) — see `src/test/a11y.test.tsx`. Token contrast is
+asserted separately in `src/test/tokens.test.ts` (see below).
+
+## Pages audited
+
+| Page | Result |
+| ---- | ------ |
+| Dashboard (`/`, signed in as admin) | **0 violations** |
+| Sign-in (`/sign-in`) | **0 violations** |
+
+## Violations found and fixed
+
+1. **heading-order (moderate) — Dashboard, fixed.**
+   `KpiCard` rendered its label as an `<h3>` directly under the page
+   `<h1>`, skipping `<h2>`. The label is not a section heading, so it
+   is now a `<p>` (`src/components/KpiCard.tsx`). Re-ran axe: clean.
+
+## Contrast check (all token pairs)
+
+axe in jsdom cannot evaluate colour contrast: jsdom has no canvas
+(`HTMLCanvasElement.prototype.getContext` is not implemented), so the
+axe `color-contrast` rule errors and is skipped in this environment —
+it reports neither violations nor passes. The contrast check is
+therefore done directly on the token values in
+`src/test/tokens.test.ts`, computing WCAG relative luminance and
+asserting ≥ 4.5:1 for every text-on-background pair.
+
+That check found a real issue, fixed in this phase:
+
+2. **Status text contrast (WCAG 1.4.3) — fixed.**
+   The bright status colours failed AA for small text on their tinted
+   backgrounds: success `#16a34a` on `#e7f6ec` was 2.95:1, danger
+   `#dc2626` on `#fdecec` was 4.23:1, info `#0284c7` on `#e6f3fb` was
+   3.62:1. Fix: darker `-text` token variants are now used for all
+   status text — `success-text #166534` (6.38:1), `warning-text
+   #92400e` (6.36:1), `danger-text #991b1b` (7.28:1), `info-text
+   #075985` (6.69:1) — applied in `Badge`, `KpiCard`, and `Toast`.
+   The bright colours stay for graphics/fills (charts, borders).
+   `docs/DESIGN_SYSTEM.md` was corrected at the same time: the
+   documented ink ratios (15.2:1 / 7.0:1) were wrong; measured values
+   are ink 17.9:1 and ink-muted 6.0:1 on white, both AA.
+
+   `ink-faint #8a93a3` (3.10:1 on white) intentionally stays below
+   4.5:1: it is used only for large text, captions, and placeholders,
+   per the design system, and the test asserts it stays ≥ 3:1.
+
+## Known limitations (honest record)
+
+- **axe in jsdom is a partial audit.** Without a real browser there is
+  no layout, no canvas, and no applied stylesheet, so `color-contrast`
+  is not evaluated by axe here (covered by the token test instead),
+  and rules that depend on visibility/layout are weaker. A full
+  browser audit (axe DevTools / Lighthouse) is scheduled for Phase 5
+  with the Playwright E2E pass.
+- **Keyboard-only walkthrough** of the new components is covered by
+  the interaction tests (`src/test/ui.test.tsx`): Button Enter
+  activation, Modal Escape + Tab trap, Tabs arrow-key navigation,
+  Table sort buttons, Select/Input native keyboard behaviour.
+- No violations were left unfixed on the two audited pages.

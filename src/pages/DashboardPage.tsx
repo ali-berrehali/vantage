@@ -1,19 +1,26 @@
+import { useEffect, useState } from 'react'
 import AiPanel from '../components/AiPanel'
 import KpiCard from '../components/KpiCard'
-import { kpis, projects, revenueSeries } from '../data/demo'
+import { Badge, Progress, Table } from '../components/ui'
+import type { Kpi, Project, RevenuePoint } from '../data/demo'
+import { useData } from '../data/useData'
 import { tokens } from '../design/tokens'
 
 const CHART_WIDTH = 640
 const CHART_HEIGHT = 200
 const CHART_PAD = 32
 
-function buildChartPath(): { line: string; area: string; points: string } {
-  const max = Math.max(...revenueSeries.map((p) => p.revenue))
-  const min = Math.min(...revenueSeries.map((p) => p.revenue))
+function buildChartPath(series: RevenuePoint[]): {
+  line: string
+  area: string
+  points: string
+} {
+  const max = Math.max(...series.map((p) => p.revenue))
+  const min = Math.min(...series.map((p) => p.revenue))
   const span = max - min
-  const stepX = (CHART_WIDTH - CHART_PAD * 2) / (revenueSeries.length - 1)
+  const stepX = (CHART_WIDTH - CHART_PAD * 2) / (series.length - 1)
 
-  const coords = revenueSeries.map((point, i) => {
+  const coords = series.map((point, i) => {
     const x = CHART_PAD + i * stepX
     const y =
       CHART_PAD +
@@ -34,14 +41,72 @@ function buildChartPath(): { line: string; area: string; points: string } {
   return { line, area, points }
 }
 
-const healthLabel: Record<string, { text: string; className: string }> = {
-  'on-track': { text: 'On track', className: 'bg-success-bg text-success' },
-  'at-risk': { text: 'At risk', className: 'bg-warning-bg text-warning' },
-  blocked: { text: 'Blocked', className: 'bg-danger-bg text-danger' },
+const healthTone: Record<
+  Project['health'],
+  { tone: 'success' | 'warning' | 'danger'; text: string }
+> = {
+  'on-track': { tone: 'success', text: 'On track' },
+  'at-risk': { tone: 'warning', text: 'At risk' },
+  blocked: { tone: 'danger', text: 'Blocked' },
 }
 
+interface DashboardData {
+  kpis: Kpi[]
+  revenue: RevenuePoint[]
+  projects: Project[]
+}
+
+/**
+ * Dashboard page. All data comes through the data providers (useData) —
+ * this view never touches the raw demo arrays.
+ */
 export default function DashboardPage() {
-  const chart = buildChartPath()
+  const { kpiProvider, revenueProvider, projectProvider } = useData()
+  const [data, setData] = useState<DashboardData | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([
+      kpiProvider.list(),
+      revenueProvider.list(),
+      projectProvider.list({ sortBy: 'progress', sortDirection: 'desc' }),
+    ])
+      .then(([kpiResult, revenueResult, projectResult]) => {
+        if (cancelled) return
+        setData({
+          kpis: kpiResult.items,
+          revenue: revenueResult.items,
+          projects: projectResult.items,
+        })
+      })
+      .catch(() => {
+        if (!cancelled) setError('Could not load dashboard data.')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [kpiProvider, revenueProvider, projectProvider])
+
+  if (error) {
+    return (
+      <div role="alert" className="py-16 text-center">
+        <h1 className="text-xl font-bold text-ink">Something went wrong</h1>
+        <p className="mt-2 text-sm text-ink-muted">{error}</p>
+      </div>
+    )
+  }
+
+  if (!data) {
+    return (
+      <p aria-busy="true" className="py-16 text-center text-sm text-ink-muted">
+        Loading dashboard…
+      </p>
+    )
+  }
+
+  const { kpis, revenue: revenueSeries, projects } = data
+  const chart = buildChartPath(revenueSeries)
   const first = revenueSeries[0]
   const last = revenueSeries[revenueSeries.length - 1]
 
@@ -133,55 +198,51 @@ export default function DashboardPage() {
         <h2 className="border-b border-line px-5 py-3 text-base font-semibold text-ink">
           Top projects
         </h2>
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-line text-xs text-ink-muted">
-              <th scope="col" className="px-5 py-3 font-medium">Project</th>
-              <th scope="col" className="px-5 py-3 font-medium">Owner</th>
-              <th scope="col" className="px-5 py-3 font-medium">Status</th>
-              <th scope="col" className="px-5 py-3 font-medium">Progress</th>
-              <th scope="col" className="px-5 py-3 font-medium">Health</th>
-            </tr>
-          </thead>
-          <tbody>
-            {projects.map((project) => (
-              <tr key={project.id} className="border-b border-line last:border-0">
-                <td className="px-5 py-3 font-medium text-ink">{project.name}</td>
-                <td className="px-5 py-3 text-ink-muted">{project.owner}</td>
-                <td className="px-5 py-3 capitalize text-ink-muted">
+        <Table<Project>
+          caption="Top projects, sorted by progress"
+          columns={[
+            {
+              key: 'name',
+              header: 'Project',
+              sortable: true,
+              render: (project) => (
+                <span className="font-medium text-ink">{project.name}</span>
+              ),
+            },
+            { key: 'owner', header: 'Owner', sortable: true },
+            {
+              key: 'status',
+              header: 'Status',
+              render: (project) => (
+                <span className="capitalize text-ink-muted">
                   {project.status}
-                </td>
-                <td className="px-5 py-3">
-                  <div className="flex items-center gap-2">
-                    <div
-                      role="progressbar"
-                      aria-valuenow={project.progress}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-label={`Progress of ${project.name}`}
-                      className="h-2 w-24 overflow-hidden rounded-full bg-surface-sunken"
-                    >
-                      <div
-                        className="h-full rounded-full bg-brand-500"
-                        style={{ width: `${project.progress}%` }}
-                      />
-                    </div>
-                    <span className="text-xs text-ink-muted">
-                      {project.progress}%
-                    </span>
-                  </div>
-                </td>
-                <td className="px-5 py-3">
-                  <span
-                    className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${healthLabel[project.health].className}`}
-                  >
-                    {healthLabel[project.health].text}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </span>
+              ),
+            },
+            {
+              key: 'progress',
+              header: 'Progress',
+              sortable: true,
+              render: (project) => (
+                <Progress
+                  value={project.progress}
+                  label={`Progress of ${project.name}`}
+                />
+              ),
+            },
+            {
+              key: 'health',
+              header: 'Health',
+              render: (project) => (
+                <Badge tone={healthTone[project.health].tone}>
+                  {healthTone[project.health].text}
+                </Badge>
+              ),
+            },
+          ]}
+          rows={projects}
+          rowKey={(project) => project.id}
+        />
       </section>
     </div>
   )

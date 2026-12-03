@@ -30,12 +30,16 @@
   /* Status */
   --color-success: #16a34a;
   --color-success-bg: #e7f6ec;
+  --color-success-text: #166534;
   --color-warning: #b45309;
   --color-warning-bg: #fdf1e0;
+  --color-warning-text: #92400e;
   --color-danger: #dc2626;
   --color-danger-bg: #fdecec;
+  --color-danger-text: #991b1b;
   --color-info: #0284c7;
   --color-info-bg: #e6f3fb;
+  --color-info-text: #075985;
 
   --radius-sm: 6px;
   --radius-md: 10px;

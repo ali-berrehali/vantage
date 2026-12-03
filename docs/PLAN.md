@@ -32,7 +32,7 @@ Backups (also verified free): `clarity`, `orbit`.
   copied code (all files written from scratch in this run).
 - Done: this folder, building cleanly, with this plan.
 
-## Phase 2 — Design system, data layer, tests
+## Phase 2 — Design system, data layer, tests ✅
 
 - Build the component library from `docs/DESIGN_SYSTEM.md`: Button,
   Card, Input, Select, Badge, Table, Modal, Toast, Tabs, Progress.

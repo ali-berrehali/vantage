@@ -12,16 +12,26 @@ source of truth, and components consume them through Tailwind classes.
 | `brand-500` | `#5b5bd6` | Primary actions, active nav, links |
 | `brand-600` | `#4646b8` | Primary hover |
 | `brand-50` | `#eef0fe` | Primary tinted backgrounds |
-| `ink` | `#131722` | Headings, body text (contrast 15.2:1 on white) |
-| `ink-muted` | `#5b6472` | Secondary text (contrast 7.0:1 on white) |
-| `ink-faint` | `#8a93a3` | Captions, placeholders (large text / non-text only) |
+| `ink` | `#131722` | Headings, body text (contrast 17.9:1 on white) |
+| `ink-muted` | `#5b6472` | Secondary text (contrast 6.0:1 on white) |
+| `ink-faint` | `#8a93a3` | Captions, placeholders (3.1:1 — large text / non-text only) |
 | `surface` | `#ffffff` | Cards, panels |
 | `surface-muted` | `#f6f7f9` | Page background |
 | `line` | `#e4e7ec` | Borders, dividers |
-| `success` / `success-bg` | `#16a34a` / `#e7f6ec` | Positive deltas, on-track |
-| `warning` / `warning-bg` | `#b45309` / `#fdf1e0` | At-risk states |
-| `danger` / `danger-bg` | `#dc2626` / `#fdecec` | Errors, blocked |
-| `info` / `info-bg` | `#0284c7` / `#e6f3fb` | Informational |
+| `success` / `success-bg` | `#16a34a` / `#e7f6ec` | Positive deltas, on-track (graphics/fills only) |
+| `success-text` | `#166534` | Text on `success-bg` (contrast 6.4:1) |
+| `warning` / `warning-bg` | `#b45309` / `#fdf1e0` | At-risk states (graphics/fills only) |
+| `warning-text` | `#92400e` | Text on `warning-bg` (contrast 6.4:1) |
+| `danger` / `danger-bg` | `#dc2626` / `#fdecec` | Errors, blocked (graphics/fills only) |
+| `danger-text` | `#991b1b` | Text on `danger-bg` (contrast 7.3:1) |
+| `info` / `info-bg` | `#0284c7` / `#e6f3fb` | Informational (graphics/fills only) |
+| `info-text` | `#075985` | Text on `info-bg` (contrast 6.7:1) |
+
+The bright status colours (`success`, `warning`, `danger`, `info`) fail
+AA for small text on their tinted backgrounds (2.9–4.5:1), so text on
+those backgrounds always uses the darker `-text` variant instead — see
+`docs/A11Y_BASELINE.md`. Contrast ratios are asserted in
+`src/test/tokens.test.ts`, not just documented.
 
 ## Type scale
 

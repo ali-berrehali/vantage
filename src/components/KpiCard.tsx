@@ -13,7 +13,7 @@ export default function KpiCard({ kpi }: { kpi: Kpi }) {
       aria-label={`${kpi.label}: ${kpi.value}, ${kpi.hint}`}
       className="rounded-lg border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
     >
-      <h3 className="text-sm font-medium text-ink-muted">{kpi.label}</h3>
+      <p className="text-sm font-medium text-ink-muted">{kpi.label}</p>
       <p className="mt-1 text-2xl font-bold tracking-tight text-ink">
         {kpi.value}
       </p>
@@ -21,8 +21,8 @@ export default function KpiCard({ kpi }: { kpi: Kpi }) {
         <span
           className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${
             good
-              ? 'bg-success-bg text-success'
-              : 'bg-danger-bg text-danger'
+              ? 'bg-success-bg text-success-text'
+              : 'bg-danger-bg text-danger-text'
           }`}
         >
           {kpi.delta}

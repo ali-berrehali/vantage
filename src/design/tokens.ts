@@ -31,9 +31,13 @@ export const tokens = {
     surfaceSunken: '#eceef2',
     line: '#e4e7ec',
     success: '#16a34a',
+    successText: '#166534',
     warning: '#b45309',
+    warningText: '#92400e',
     danger: '#dc2626',
+    dangerText: '#991b1b',
     info: '#0284c7',
+    infoText: '#075985',
   },
   radius: {
     sm: 6,

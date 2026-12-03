@@ -1,44 +1,61 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { loadWorkspaceSnapshot, LocalAiEngine } from '../ai'
+import type { AiMessage, WorkspaceSnapshot } from '../ai'
 import { aiSuggestions } from '../data/demo'
-
-interface Message {
-  role: 'user' | 'assistant'
-  text: string
-}
-
-const CANNED_REPLY =
-  'Demo assistant (Phase 1): answers are canned in this slice. ' +
-  'Phase 3 wires a provider-agnostic AI layer with real model calls, ' +
-  'conversation history, and grounded answers from workspace data.'
+import { useData } from '../data/useData'
 
 /**
- * AI assistant panel (Phase 1 slice).
- * Local-only demo: questions are echoed back with a canned reply.
+ * AI assistant panel (Phase 3).
+ * Answers are grounded in workspace data by the local demo engine:
+ * every figure comes from a cited record, and questions with no
+ * grounding get an honest refusal instead of invented figures.
  * No network calls, no keys, no data leaves the browser.
  */
 export default function AiPanel() {
-  const [messages, setMessages] = useState<Message[]>([
+  const providers = useData()
+  const [snapshot, setSnapshot] = useState<WorkspaceSnapshot | null>(null)
+  const [messages, setMessages] = useState<AiMessage[]>([
     {
       role: 'assistant',
       text: 'Hello. Ask me about revenue, churn, or project health — or pick a suggestion below.',
     },
   ])
   const [input, setInput] = useState('')
+  const engine = useMemo(() => new LocalAiEngine(), [])
 
-  function ask(question: string) {
+  useEffect(() => {
+    let cancelled = false
+    loadWorkspaceSnapshot(providers)
+      .then((snap) => {
+        if (!cancelled) setSnapshot(snap)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [providers])
+
+  async function ask(question: string) {
     const trimmed = question.trim()
-    if (!trimmed) return
+    if (!trimmed || !snapshot) return
+    setMessages((prev) => [...prev, { role: 'user', text: trimmed }])
+    setInput('')
+    const answer = await engine.generate(trimmed, snapshot)
     setMessages((prev) => [
       ...prev,
-      { role: 'user', text: trimmed },
-      { role: 'assistant', text: CANNED_REPLY },
+      {
+        role: 'assistant',
+        text: answer.text,
+        citations: answer.citations,
+        grounded: answer.grounded,
+      },
     ])
-    setInput('')
   }
 
   function onSubmit(event: FormEvent) {
     event.preventDefault()
-    ask(input)
+    void ask(input)
   }
 
   return (
@@ -49,7 +66,7 @@ export default function AiPanel() {
       <header className="border-b border-line px-4 py-3">
         <h2 className="text-base font-semibold text-ink">AI Assistant</h2>
         <p className="text-xs text-ink-muted">
-          Grounded in workspace data from Phase 3 onwards.
+          Grounded in workspace data · {engine.name}
         </p>
       </header>
 
@@ -58,7 +75,7 @@ export default function AiPanel() {
         className="flex max-h-72 flex-col gap-3 overflow-y-auto px-4 py-3"
       >
         {messages.map((message, index) => (
-          <p
+          <div
             key={index}
             className={`max-w-[90%] rounded-lg px-3 py-2 text-sm leading-relaxed ${
               message.role === 'user'
@@ -66,8 +83,20 @@ export default function AiPanel() {
                 : 'self-start bg-surface-muted text-ink'
             }`}
           >
-            {message.text}
-          </p>
+            <p className="whitespace-pre-line">{message.text}</p>
+            {message.role === 'assistant' &&
+            message.citations &&
+            message.citations.length > 0 ? (
+              <ul className="mt-2 space-y-1 border-t border-line pt-2">
+                {message.citations.map((citation) => (
+                  <li key={citation.id} className="text-xs text-ink-muted">
+                    <span className="font-medium text-ink">Source: </span>
+                    {citation.detail}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
         ))}
       </div>
 
@@ -76,8 +105,9 @@ export default function AiPanel() {
           <button
             key={suggestion}
             type="button"
-            onClick={() => ask(suggestion)}
-            className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-muted hover:border-brand-300 hover:text-brand-700"
+            onClick={() => void ask(suggestion)}
+            disabled={!snapshot}
+            className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-muted hover:border-brand-300 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {suggestion}
           </button>
@@ -95,15 +125,24 @@ export default function AiPanel() {
           onChange={(event) => setInput(event.target.value)}
           placeholder="Ask about your workspace…"
           autoComplete="off"
-          className="min-w-0 flex-1 rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-faint"
+          disabled={!snapshot}
+          className="min-w-0 flex-1 rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-faint disabled:opacity-50"
         />
         <button
           type="submit"
-          className="rounded-md bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600"
+          disabled={!snapshot}
+          className="rounded-md bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Ask
         </button>
       </form>
+
+      <p className="border-t border-line px-4 py-2 text-xs text-ink-muted">
+        <Link to="/ai-workspace" className="font-medium text-brand-700 hover:underline">
+          Open the full AI workspace
+        </Link>{' '}
+        for saved prompts, reports, and conversation history.
+      </p>
     </section>
   )
 }

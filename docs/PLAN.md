@@ -50,7 +50,7 @@ Backups (also verified free): `clarity`, `orbit`.
 - Done: every component documented + tested; dashboard reads through
   the provider; a11y audit clean.
 
-## Phase 3 — AI workspace
+## Phase 3 — AI workspace ✅
 
 - Full-screen AI Workspace page: conversation history, grounded answers
   (the assistant cites workspace records), saved prompts, generated

@@ -62,7 +62,7 @@ Key architectural ideas (borrowed as **ideas**, not code — see
 | ----- | ------ | ------ |
 | 1 | Research, plan, design tokens, scaffold, dashboard slice | **Done — this run** |
 | 2 | Design-system components, data layer, tests, a11y baseline | **Done — this run** |
-| 3 | AI workspace: grounded assistant, saved prompts, command palette | Planned |
+| 3 | AI workspace: grounded assistant, saved prompts, command palette | **Done — this run** |
 | 4 | Analytics, projects (kanban), team & roles, settings, billing | Planned |
 | 5 | Polish, E2E tests, WCAG AA audit, publish | Planned |
 

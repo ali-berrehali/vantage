@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import AiPanel from '../components/AiPanel'
+import AttentionInsights from '../components/AttentionInsights'
 import KpiCard from '../components/KpiCard'
 import { Badge, Progress, Table } from '../components/ui'
 import type { Kpi, Project, RevenuePoint } from '../data/demo'
@@ -190,6 +191,10 @@ export default function DashboardPage() {
 
         <AiPanel />
       </div>
+
+      <AttentionInsights
+        snapshot={{ kpis, revenue: revenueSeries, projects }}
+      />
 
       <section
         aria-label="Top projects"

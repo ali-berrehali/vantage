@@ -1,4 +1,4 @@
-# Accessibility baseline — Phase 2
+# Accessibility baseline — Phase 2 + Phase 3
 
 Audit date: 3 December 2026. Tool: axe-core 4.14 via vitest-axe 0.1.0,
 run in Vitest (jsdom) — see `src/test/a11y.test.tsx`. Token contrast is
@@ -10,10 +10,25 @@ asserted separately in `src/test/tokens.test.ts` (see below).
 | ---- | ------ |
 | Dashboard (`/`, signed in as admin) | **0 violations** |
 | Sign-in (`/sign-in`) | **0 violations** |
+| AI Workspace (`/ai-workspace`, signed in as admin) | **0 violations** (Phase 3) |
+| Command palette (opened with Ctrl+K on the Dashboard) | **0 violations** (Phase 3) |
 
 ## Violations found and fixed
 
-1. **heading-order (moderate) — Dashboard, fixed.**
+### Phase 3
+
+1. **aria-required-children / aria-required-parent (serious) —
+   Command palette, fixed.** The palette first rendered as a
+   `<ul role="listbox">` whose children were plain `<li>` group
+   wrappers, with the `role="option"` items nested inside an inner
+   `<ul>`: axe reported that the listbox had disallowed children and
+   the options had no valid parent. Fix: the listbox is now a
+   `<div role="listbox">` containing `<div role="group"
+   aria-label="…">` per group, each holding its `role="option"`
+   items directly (`src/components/CommandPalette.tsx`). Re-ran axe:
+   clean.
+
+### Phase 2
    `KpiCard` rendered its label as an `<h3>` directly under the page
    `<h1>`, skipping `<h2>`. The label is not a section heading, so it
    is now a `<p>` (`src/components/KpiCard.tsx`). Re-ran axe: clean.

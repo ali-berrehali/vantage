@@ -1,16 +1,20 @@
-import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { BrowserRouter, Outlet, Route, Routes, useNavigate } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
 import { useAuth } from './auth/useAuth'
 import { RequireAuth, RequireRole } from './auth/guards'
+import CommandPalette from './components/CommandPalette'
 import Sidebar from './components/Sidebar'
 import { ToastProvider } from './components/ui/Toast'
 import { DataProvider } from './data/DataProvider'
+import AiWorkspacePage from './pages/AiWorkspacePage'
 import DashboardPage from './pages/DashboardPage'
 import PlaceholderPage from './pages/PlaceholderPage'
 import SignInPage from './pages/SignInPage'
 
-function Header() {
+function Header({ onOpenPalette }: { onOpenPalette: () => void }) {
   const { user, signOut } = useAuth()
+  const navigate = useNavigate()
   const initials = user
     ? user.name
         .split(' ')
@@ -27,12 +31,16 @@ function Header() {
       <input
         id="global-search"
         type="search"
-        placeholder="Search workspaces, projects, and people…"
-        className="w-full max-w-md rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-faint"
+        placeholder="Search workspaces, projects, and people… (Ctrl+K)"
+        readOnly
+        onFocus={onOpenPalette}
+        onClick={onOpenPalette}
+        className="w-full max-w-md cursor-pointer rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-faint"
       />
       <div className="ml-auto flex items-center gap-3">
         <button
           type="button"
+          onClick={() => navigate('/ai-workspace')}
           className="rounded-md border border-line bg-surface px-3 py-2 text-sm font-medium text-ink hover:bg-surface-muted"
         >
           Ask AI
@@ -59,8 +67,22 @@ function Header() {
  * App shell: skip link, sidebar, header, routed main content.
  * All workspace routes require sign-in (RequireAuth); Settings also
  * requires the admin or member role (RequireRole). /sign-in stays public.
+ * The command palette opens with Cmd/Ctrl+K from anywhere in the shell.
  */
 function Shell() {
+  const [paletteOpen, setPaletteOpen] = useState(false)
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setPaletteOpen((open) => !open)
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [])
+
   return (
     <>
       <a
@@ -72,15 +94,20 @@ function Shell() {
       <div className="flex min-h-screen">
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
-          <Header />
+          <Header onOpenPalette={() => setPaletteOpen(true)} />
           <main id="main-content" className="flex-1 px-6 py-6">
             <Outlet />
           </main>
           <footer className="border-t border-line px-6 py-3 text-xs text-ink-faint">
-            Phase 2 slice — demo data only. Built from scratch by Ali Berrehail.
+            Phase 3 slice — demo data only. Built from scratch by Ali Berrehail.
           </footer>
         </div>
       </div>
+      <CommandPalette
+        key={paletteOpen ? 'palette-open' : 'palette-closed'}
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+      />
     </>
   )
 }
@@ -111,16 +138,8 @@ export default function App() {
                     />
                   }
                 />
-                <Route
-                  path="/ai-workspace"
-                  element={
-                    <PlaceholderPage
-                      title="AI Workspace"
-                      phase="Phase 3"
-                      description="A full-screen AI workspace: grounded answers from workspace data, saved prompts, generated reports, and an AI command palette."
-                    />
-                  }
-                />
+                <Route path="/ai-workspace" element={<AiWorkspacePage />} />
+                <Route path="/ai" element={<AiWorkspacePage />} />
                 <Route
                   path="/projects"
                   element={

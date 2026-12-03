@@ -1,0 +1,134 @@
+/**
+ * Generated reports (Phase 3).
+ *
+ * Pure Markdown builders over the workspace snapshot: a weekly business
+ * summary and a churn-risk summary. The page renders the Markdown and
+ * offers it as a `.md` file download (see `downloadMarkdown`).
+ */
+
+import type { WorkspaceSnapshot } from './types'
+import { computeInsights } from './insights'
+
+function money(n: number): string {
+  return `$${n.toLocaleString('en-US')}`
+}
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function kpiLines(snapshot: WorkspaceSnapshot): string[] {
+  return snapshot.kpis.map(
+    (kpi) => `- ${kpi.label}: ${kpi.value} (${kpi.delta} vs last month)`,
+  )
+}
+
+export interface GeneratedReport {
+  title: string
+  filename: string
+  markdown: string
+}
+
+export function buildWeeklyReport(snapshot: WorkspaceSnapshot): GeneratedReport {
+  const first = snapshot.revenue[0]
+  const last = snapshot.revenue[snapshot.revenue.length - 1]
+  const growth =
+    first && last && first.revenue !== 0
+      ? `${(((last.revenue - first.revenue) / first.revenue) * 100).toFixed(1)}%`
+      : 'n/a'
+  const insights = computeInsights(snapshot)
+  const lines = [
+    '# Weekly business summary',
+    '',
+    `Generated ${todayIso()} from workspace data by the Vantage local AI engine.`,
+    '',
+    '## Key metrics',
+    '',
+    ...kpiLines(snapshot),
+    '',
+    '## Revenue',
+    '',
+    first && last
+      ? `- Revenue grew from ${money(first.revenue)} in ${first.month} to ${money(last.revenue)} in ${last.month} (${growth} over 12 months).`
+      : '- No revenue series is stored in this workspace.',
+    '',
+    '## Projects',
+    '',
+    ...snapshot.projects.map(
+      (p) =>
+        `- ${p.name}: ${p.progress}% complete, ${p.health.replace('-', ' ')}, ${p.status}, owner ${p.owner}.`,
+    ),
+    '',
+    '## What needs attention today',
+    '',
+    ...(insights.length > 0
+      ? insights.map((i) => `- ${i.title}. ${i.detail}`)
+      : ['- Nothing needs attention: every project is on track.']),
+    '',
+  ]
+  return {
+    title: 'Weekly business summary',
+    filename: `weekly-business-summary-${todayIso()}.md`,
+    markdown: lines.join('\n'),
+  }
+}
+
+export function buildChurnRiskReport(snapshot: WorkspaceSnapshot): GeneratedReport {
+  const churn = snapshot.kpis.find((kpi) => kpi.id === 'churn')
+  const lines = [
+    '# Churn-risk summary',
+    '',
+    `Generated ${todayIso()} from workspace data by the Vantage local AI engine.`,
+    '',
+    '## Churn',
+    '',
+    churn
+      ? `- Monthly churn rate: ${churn.value} (${churn.delta} vs last month; lower is better).`
+      : '- No churn KPI is stored in this workspace.',
+    '',
+    '## What this workspace can (and cannot) say',
+    '',
+    '- The workspace stores a workspace-level churn rate only. It does not ' +
+      'store per-account churn risk, so no individual account can be named ' +
+      'as at risk of churning.',
+    '- Projects that are blocked or at risk may signal delivery risk; ' +
+      'see the weekly business summary for the current list.',
+    '',
+    '## Projects by health',
+    '',
+    ...snapshot.projects.map(
+      (p) => `- ${p.name}: ${p.health.replace('-', ' ')}, ${p.progress}% complete.`,
+    ),
+    '',
+  ]
+  return {
+    title: 'Churn-risk summary',
+    filename: `churn-risk-summary-${todayIso()}.md`,
+    markdown: lines.join('\n'),
+  }
+}
+
+/**
+ * Trigger a browser download of `markdown` as a `.md` file. Returns
+ * false when the environment cannot create object URLs (e.g. jsdom
+ * without a stub) instead of throwing.
+ */
+export function downloadMarkdown(report: GeneratedReport): boolean {
+  try {
+    if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+      return false
+    }
+    const blob = new Blob([report.markdown], { type: 'text/markdown' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = report.filename
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    URL.revokeObjectURL(url)
+    return true
+  } catch {
+    return false
+  }
+}

@@ -1,0 +1,27 @@
+# CI — build, lint, unit tests, bundle budget.
+#
+# Playwright E2E and Lighthouse stay local (see e2e/README and
+# scripts/lighthouse.mjs): they need the cached Chromium build and a
+# preview server, and are run before every publish instead.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run budget
+      - run: npm test

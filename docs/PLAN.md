@@ -138,18 +138,52 @@ Backups (also verified free): `clarity`, `orbit`.
 - Done: every sidebar section is a real working page on demo data;
   kanban and cycles usable end-to-end. **Phase 4 complete.**
 
-## Phase 5 — Polish, publish, case study
+## Phase 5 — Polish, publish, case study ✅
 
 - E2E tests (Playwright): sign-in → dashboard → AI question → create
   project → kanban move → report export.
+  ✅ DONE 3 Dec 2026 — 20 Playwright E2E tests, all passing (headless
+  Chromium, production build via `vite preview`): `e2e/flows.spec.ts`
+  (sign-in by email and one-click demo users, unknown-email error,
+  grounded AI question with citations, kanban create + move, Analytics
+  CSV export, weekly-report download, command palette), plus
+  `e2e/settings.spec.ts` (settings save + validation, plan switch as
+  admin, member denied a plan switch, viewer denied at `/settings`).
+  Playwright uses the cached Chromium build (no download); see
+  `e2e/README.md`. New work-item create form added to the Projects
+  page to make the create flow real (2 new unit tests; 230 total).
 - Performance: Lighthouse ≥90 on performance/accessibility/best
   practices; bundle budget enforced in CI.
+  ✅ DONE 3 Dec 2026 — Dashboard 99/100/100/100, Analytics 97/100/100/
+  100 (lighthouse 13.7.0, signed in as admin; `docs/LIGHTHOUSE.md`).
+  First run scored SEO 82 — missing meta description and robots.txt,
+  both fixed, re-scored 100. JS bundle 375.15 kB (112.24 kB gzip),
+  CSS 22.39 kB (5.30 kB gzip); budgets JS 500 kB / CSS 50 kB enforced
+  by `scripts/budget-check.mjs`, run in CI after every build.
 - WCAG 2.2 AA audit across all pages; fix everything found.
+  ✅ DONE 3 Dec 2026 — axe in a real browser (Playwright +
+  @axe-core/playwright, WCAG 2.2 AA tags) over 10 views: 0 violations
+  (`e2e/a11y.spec.ts`, `docs/A11Y_BASELINE.md`). The browser audit
+  found 2 real violations jsdom had missed, both fixed and re-verified:
+  (1) `ink-faint` #8a93a3 at 3.09:1 used for 12px text — token darkened
+  to #5f6b7a (5.43:1 on white, 5.11:1 on surface-muted, 4.75:1 on
+  surface-sunken); (2) kanban move buttons failing WCAG 2.5.3 Label in Name —
+  arrows hidden from assistive tech, disabled names now lead with the
+  visible column name.
 - Docs + case study: problem, research, architecture, design system,
   measurable outcomes (build time, test counts, Lighthouse scores,
   a11y results) — written as the portfolio case study.
+  ✅ DONE 3 Dec 2026 — `docs/CASE_STUDY.md`, linked from the README;
+  README opening reworked into a long, elegant, emoji-rich showcase
+  of every feature (AI workspace, Analytics, kanban, Team, Settings,
+  design system, polyglot). All numbers in the case study were
+  measured in this project — no invented figures.
 - Publish: create the GitHub repo under the approved name, MIT licence,
   clean single-commit history, README + demo deploy.
+  — Repo already live since Phase 2 (https://github.com/ali-berrehali/vantage);
+  Phase 5 is one clean commit on main. CI added:
+  `.github/workflows/ci.yml` (lint + build + bundle budget + unit tests
+  on push/PR to main) — **the publish push needs a repo+workflow PAT**.
 - Done: public repo live, demo link working, case study published.
 
 ## Measurable outcomes (for the portfolio case study)
@@ -159,3 +193,12 @@ Backups (also verified free): `clarity`, `orbit`.
   a11y audit results (issues found → fixed).
 - Scope: pages, components, tokens, data models, AI actions — counted
   at publish time.
+
+Final numbers (3 December 2026, measured): 230 unit tests + 20 E2E
+tests, all passing; coverage 95.03% statements / 95.03% lines /
+84.91% branches / 84.54% functions; Lighthouse Dashboard 99/100/100/
+100, Analytics 97/100/100/100; browser axe 0 violations on 10 views
+(2 real violations found and fixed in Phase 5); JS bundle 375.15 kB
+(112.24 kB gzip), CSS 22.39 kB (5.30 kB gzip); 76 TypeScript source
+files, 11,234 lines; 10 commits on main. Full record:
+`docs/CASE_STUDY.md`.

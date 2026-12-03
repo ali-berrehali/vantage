@@ -25,7 +25,7 @@ export const tokens = {
     },
     ink: '#131722',
     inkMuted: '#5b6472',
-    inkFaint: '#8a93a3',
+    inkFaint: '#5f6b7a',
     surface: '#ffffff',
     surfaceMuted: '#f6f7f9',
     surfaceSunken: '#eceef2',

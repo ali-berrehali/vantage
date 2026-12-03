@@ -14,7 +14,7 @@ source of truth, and components consume them through Tailwind classes.
 | `brand-50` | `#eef0fe` | Primary tinted backgrounds |
 | `ink` | `#131722` | Headings, body text (contrast 17.9:1 on white) |
 | `ink-muted` | `#5b6472` | Secondary text (contrast 6.0:1 on white) |
-| `ink-faint` | `#8a93a3` | Captions, placeholders (3.1:1 — large text / non-text only) |
+| `ink-faint` | `#5f6b7a` | Captions, placeholders (5.4:1 on white, 5.1:1 on surface-muted, 4.8:1 on surface-sunken — AA for small text) |
 | `surface` | `#ffffff` | Cards, panels |
 | `surface-muted` | `#f6f7f9` | Page background |
 | `line` | `#e4e7ec` | Borders, dividers |

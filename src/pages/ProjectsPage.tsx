@@ -9,8 +9,9 @@
  * so the board, list, cycles, and modules all stay in sync.
  */
 
-import { useEffect, useState, type DragEvent } from 'react'
-import { Badge, Button, Progress, Select, Table, Tabs } from '../components/ui'
+import { useEffect, useState, type DragEvent, type FormEvent } from 'react'
+import { useAuth } from '../auth/useAuth'
+import { Badge, Button, Input, Progress, Select, Table, Tabs } from '../components/ui'
 import { useToast } from '../components/ui/useToast'
 import type { Cycle, Project, WorkItem, WorkItemPriority, WorkItemStatus } from '../data/demo'
 import { useData } from '../data/useData'
@@ -88,10 +89,11 @@ function WorkItemCard({
           aria-label={
             previous
               ? `Move ${item.title} to ${WORK_ITEM_STATUS_LABELS[previous]}`
-              : `${item.title} is already in the first column`
+              : `${WORK_ITEM_STATUS_LABELS.todo}: ${item.title} is already in the first column`
           }
         >
-          ← {previous ? WORK_ITEM_STATUS_LABELS[previous] : 'To do'}
+          <span aria-hidden="true">← </span>
+          {previous ? WORK_ITEM_STATUS_LABELS[previous] : 'To do'}
         </Button>
         <Button
           variant="ghost"
@@ -101,10 +103,11 @@ function WorkItemCard({
           aria-label={
             next
               ? `Move ${item.title} to ${WORK_ITEM_STATUS_LABELS[next]}`
-              : `${item.title} is already in the last column`
+              : `${WORK_ITEM_STATUS_LABELS.done}: ${item.title} is already in the last column`
           }
         >
-          {next ? WORK_ITEM_STATUS_LABELS[next] : 'Done'} →
+          {next ? WORK_ITEM_STATUS_LABELS[next] : 'Done'}
+          <span aria-hidden="true"> →</span>
         </Button>
       </div>
     </article>
@@ -198,11 +201,51 @@ function BurndownChart({ burndown }: { burndown: Burndown }) {
 
 export default function ProjectsPage() {
   const { projectProvider, workItemProvider, cycleProvider } = useData()
+  const { user } = useAuth()
   const { toast } = useToast()
   const [data, setData] = useState<ProjectsData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [selectedCycleId, setSelectedCycleId] = useState<string | null>(null)
   const [announcement, setAnnouncement] = useState('')
+  const [newTitle, setNewTitle] = useState('')
+  const [newProjectId, setNewProjectId] = useState('')
+  const [newPriority, setNewPriority] = useState<WorkItemPriority>('medium')
+  const [createError, setCreateError] = useState<string | null>(null)
+
+  async function handleCreate(event: FormEvent) {
+    event.preventDefault()
+    const title = newTitle.trim()
+    if (!title) {
+      setCreateError('Give the work item a title.')
+      return
+    }
+    const project =
+      data?.projects.find((row) => row.id === newProjectId) ??
+      data?.projects[0]
+    if (!project) {
+      setCreateError('No project is available yet.')
+      return
+    }
+    try {
+      const created = await workItemProvider.create({
+        title,
+        projectId: project.id,
+        project: project.name,
+        status: 'todo',
+        assignee: user?.name ?? 'Unassigned',
+        priority: newPriority,
+        dueDate: todayIso(),
+      })
+      setData((current) =>
+        current ? { ...current, items: [...current.items, created] } : current,
+      )
+      setNewTitle('')
+      setCreateError(null)
+      setAnnouncement(`Created ${title} in To do.`)
+    } catch {
+      setCreateError('Could not create the work item.')
+    }
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -469,6 +512,45 @@ export default function ProjectsPage() {
       <p aria-live="polite" role="status" className="sr-only">
         {announcement}
       </p>
+      <form
+        onSubmit={handleCreate}
+        aria-label="Create a work item"
+        className="grid items-end gap-3 rounded-lg border border-line bg-surface p-4 sm:grid-cols-[1fr_12rem_9rem_auto]"
+      >
+        <Input
+          label="New work item title"
+          value={newTitle}
+          onChange={(event) => {
+            setNewTitle(event.target.value)
+            setCreateError(null)
+          }}
+          placeholder="e.g. Draft the onboarding checklist"
+          error={createError ?? undefined}
+        />
+        <Select
+          label="Project"
+          value={newProjectId || data.projects[0]?.id || ''}
+          onChange={(event) => setNewProjectId(event.target.value)}
+        >
+          {data.projects.map((project) => (
+            <option key={project.id} value={project.id}>
+              {project.name}
+            </option>
+          ))}
+        </Select>
+        <Select
+          label="Priority"
+          value={newPriority}
+          onChange={(event) =>
+            setNewPriority(event.target.value as WorkItemPriority)
+          }
+        >
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </Select>
+        <Button type="submit">Add work item</Button>
+      </form>
       <Tabs
         label="Project views"
         tabs={[

@@ -7,6 +7,15 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
+    // Playwright E2E specs live in e2e/ and run with `npm run test:e2e`;
+    // Vitest must not collect them (they import @playwright/test).
+    exclude: [
+      'node_modules/**',
+      'dist/**',
+      'coverage/**',
+      '.git/**',
+      'e2e/**',
+    ],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],

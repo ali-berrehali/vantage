@@ -1,10 +1,66 @@
-# Accessibility baseline — Phase 2 + Phase 3 + Phase 4 (Analytics + Projects + Team + Settings)
+# Accessibility baseline — Phase 2 + Phase 3 + Phase 4 + Phase 5 (browser audit)
 
-Audit date: 3 December 2026. Tool: axe-core 4.14 via vitest-axe 0.1.0,
-run in Vitest (jsdom) — see `src/test/a11y.test.tsx`. Token contrast is
-asserted separately in `src/test/tokens.test.ts` (see below).
+Audit dates: 3 December 2026. Two tools:
 
-## Pages audited
+- axe-core 4.14 via vitest-axe 0.1.0, run in Vitest (jsdom) — see
+  `src/test/a11y.test.tsx`. Token contrast is asserted separately in
+  `src/test/tokens.test.ts` (see below).
+- **Phase 5: axe-core 4.14 via @axe-core/playwright in real Chromium
+  (headless, cached build), run as Playwright E2E — see
+  `e2e/a11y.spec.ts`. This closes the jsdom gap: layout and applied
+  styles are real, so `color-contrast` and visibility-dependent rules
+  are actually evaluated.**
+
+## Pages audited in a real browser (Phase 5)
+
+| Page | Result |
+| ---- | ------ |
+| Dashboard (`/`, signed in as admin) | **0 violations** (after the ink-faint fix below) |
+| Sign-in (`/sign-in`) | **0 violations** |
+| AI Workspace (`/ai-workspace`, signed in as admin) | **0 violations** |
+| Analytics (`/analytics`, signed in as admin) | **0 violations** |
+| Projects board (`/projects`, signed in as admin) | **0 violations** (after the label-in-name fix below) |
+| Projects cycles, list, and modules tabs (`/projects`, signed in as admin) | **0 violations** |
+| Team (`/team`, signed in as admin) | **0 violations** |
+| Team (`/team`, signed in as viewer — role controls disabled) | **0 violations** |
+| Settings (`/settings`, signed in as admin) | **0 violations** |
+| Settings (`/settings`, signed in as viewer — RequireRole access-denied notice) | **0 violations** |
+
+## Violations found and fixed (Phase 5, browser audit)
+
+### 1. Colour contrast — `ink-faint` too light for small text (WCAG 1.4.3, serious)
+
+The jsdom baseline had declared `ink-faint #8a93a3` (3.10:1 on white)
+acceptable because it was "only for large text, captions, and
+placeholders". The real-browser audit proved that claim wrong: the
+token is used for 12px text across the app — the Sidebar "Workspace"
+label, KPI card captions, chart month labels, footer text, tab labels —
+and axe flagged every one of them (3.09:1, expected 4.5:1).
+
+Fix: the token was darkened to `#5f6b7a` — measured 5.43:1 on white,
+5.11:1 on surface-muted, 4.75:1 on surface-sunken, 4.79:1 on brand-50 —
+in both `src/design/tokens.ts` and `src/index.css`. The unit test in
+`src/test/tokens.test.ts` was rewritten: it now asserts `ink-faint`
+meets 4.5:1 on all three surfaces instead of asserting it stays below
+4.5:1. `docs/DESIGN_SYSTEM.md` was corrected at the same time. Re-ran
+the browser audit: clean.
+
+### 2. Label in name — kanban move buttons (WCAG 2.5.3, serious)
+
+The move buttons showed visible text "← To do" / "Doing →" while their
+accessible names were "Move X to Doing" / "X is already in the first
+column": the visible arrow and, for disabled buttons, the visible
+column name were not contained in the accessible name.
+
+Fix (`src/pages/ProjectsPage.tsx`): the arrows are now
+`<span aria-hidden="true">`, and the disabled buttons' names lead with
+the visible column name — "To do: X is already in the first column" /
+"Done: X is already in the last column". The enabled names already
+contained the visible column name ("Move X to Doing"). Unit tests in
+`src/test/projects-page.test.tsx` were updated for the new disabled
+names. Re-ran the browser audit: clean.
+
+## Pages audited (jsdom baseline, Phases 2–4)
 
 | Page | Result |
 | ---- | ------ |
@@ -106,18 +162,22 @@ That check found a real issue, fixed in this phase:
    documented ink ratios (15.2:1 / 7.0:1) were wrong; measured values
    are ink 17.9:1 and ink-muted 6.0:1 on white, both AA.
 
-   `ink-faint #8a93a3` (3.10:1 on white) intentionally stays below
-   4.5:1: it is used only for large text, captions, and placeholders,
-   per the design system, and the test asserts it stays ≥ 3:1.
+   `ink-faint #5f6b7a` (5.43:1 on white, 5.11:1 on surface-muted, 4.75:1
+   on surface-sunken) meets AA for small text everywhere it is used —
+   see the Phase 5 browser-audit section above. The old value `#8a93a3`
+   (3.10:1) was replaced on 3 December 2026 after the real-browser axe
+   run proved it was used for 12px text, not only for large text.
 
 ## Known limitations (honest record)
 
 - **axe in jsdom is a partial audit.** Without a real browser there is
   no layout, no canvas, and no applied stylesheet, so `color-contrast`
   is not evaluated by axe here (covered by the token test instead),
-  and rules that depend on visibility/layout are weaker. A full
-  browser audit (axe DevTools / Lighthouse) is scheduled for Phase 5
-  with the Playwright E2E pass.
+  and rules that depend on visibility/layout are weaker. **Closed in
+  Phase 5:** the full browser audit above (`e2e/a11y.spec.ts`) runs axe
+  in real Chromium and found two real violations the jsdom run had
+  missed (ink-faint contrast, label-in-name) — both fixed, both
+  re-verified clean.
 - **Keyboard-only walkthrough** of the new components is covered by
   the interaction tests (`src/test/ui.test.tsx`): Button Enter
   activation, Modal Escape + Tab trap, Tabs arrow-key navigation,

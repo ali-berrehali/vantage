@@ -82,8 +82,20 @@ describe('design tokens', () => {
     }
   })
 
-  it('uses ink-faint only where large text / non-text contrast (>= 3:1) applies', () => {
-    expect(contrastRatio(tokens.color.inkFaint, tokens.color.surface)).toBeGreaterThanOrEqual(3)
-    expect(contrastRatio(tokens.color.inkFaint, tokens.color.surface)).toBeLessThan(4.5)
+  it('ink-faint meets AA (4.5:1) for small text on every surface it is used on', () => {
+    // Phase 5: the real-browser axe audit found ink-faint #8a93a3 (3.1:1)
+    // used for 12px labels, captions, and placeholders — small text, so
+    // 4.5:1 applies. The token is now #5f6b7a and must stay AA on white,
+    // surface-muted, and surface-sunken.
+    for (const background of [
+      tokens.color.surface,
+      tokens.color.surfaceMuted,
+      tokens.color.surfaceSunken,
+    ]) {
+      expect(
+        contrastRatio(tokens.color.inkFaint, background),
+        `ink-faint on ${background} must meet AA`,
+      ).toBeGreaterThanOrEqual(4.5)
+    }
   })
 })

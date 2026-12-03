@@ -49,6 +49,37 @@ describe('Projects page', () => {
     expect(within(card).getByText('Northwind onboarding revamp')).toBeInTheDocument()
   })
 
+  it('creates a work item from the form and shows it in To do', async () => {
+    const user = userEvent.setup()
+    renderProjectsPage()
+    await screen.findByText('Map the current onboarding flow')
+    await user.type(
+      screen.getByLabelText('New work item title'),
+      'Draft the onboarding checklist',
+    )
+    await user.click(screen.getByRole('button', { name: 'Add work item' }))
+    expect(
+      screen.getByLabelText('To do column, 6 work items'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Draft the onboarding checklist')).toBeInTheDocument()
+    expect(
+      screen.getByLabelText('Draft the onboarding checklist, To do'),
+    ).toBeInTheDocument()
+  })
+
+  it('rejects creating a work item with a blank title', async () => {
+    const user = userEvent.setup()
+    renderProjectsPage()
+    await screen.findByText('Map the current onboarding flow')
+    await user.click(screen.getByRole('button', { name: 'Add work item' }))
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Give the work item a title.',
+    )
+    expect(
+      screen.getByLabelText('To do column, 5 work items'),
+    ).toBeInTheDocument()
+  })
+
   it('moves a card with the keyboard move button and updates the board', async () => {
     const user = userEvent.setup()
     renderProjectsPage()
@@ -77,7 +108,7 @@ describe('Projects page', () => {
     )
     expect(
       within(doneCard).getByRole('button', {
-        name: 'Map the current onboarding flow is already in the last column',
+        name: 'Done: Map the current onboarding flow is already in the last column',
       }),
     ).toBeDisabled()
     const todoCard = screen.getByLabelText(
@@ -85,7 +116,7 @@ describe('Projects page', () => {
     )
     expect(
       within(todoCard).getByRole('button', {
-        name: 'Prototype the guided setup checklist is already in the first column',
+        name: 'To do: Prototype the guided setup checklist is already in the first column',
       }),
     ).toBeDisabled()
   })

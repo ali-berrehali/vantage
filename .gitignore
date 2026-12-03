@@ -10,3 +10,8 @@ cpp/build/
 __pycache__/
 .pytest_cache/
 server/vantage-server
+
+# Playwright (Phase 5) — local test output and cached browsers, never committed
+test-results/
+playwright-report/
+playwright/.cache/

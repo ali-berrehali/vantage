@@ -13,6 +13,7 @@ import DashboardPage from './pages/DashboardPage'
 import PlaceholderPage from './pages/PlaceholderPage'
 import ProjectsPage from './pages/ProjectsPage'
 import SignInPage from './pages/SignInPage'
+import TeamPage from './pages/TeamPage'
 
 function Header({ onOpenPalette }: { onOpenPalette: () => void }) {
   const { user, signOut } = useAuth()
@@ -134,16 +135,7 @@ export default function App() {
                 <Route path="/ai-workspace" element={<AiWorkspacePage />} />
                 <Route path="/ai" element={<AiWorkspacePage />} />
                 <Route path="/projects" element={<ProjectsPage />} />
-                <Route
-                  path="/team"
-                  element={
-                    <PlaceholderPage
-                      title="Team"
-                      phase="Phase 4"
-                      description="Members, roles, and permissions — who can see and change what, per workspace."
-                    />
-                  }
-                />
+                <Route path="/team" element={<TeamPage />} />
                 <Route
                   path="/settings"
                   element={

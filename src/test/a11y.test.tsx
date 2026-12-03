@@ -12,6 +12,7 @@ import AiWorkspacePage from '../pages/AiWorkspacePage'
 import AnalyticsPage from '../pages/AnalyticsPage'
 import ProjectsPage from '../pages/ProjectsPage'
 import SignInPage from '../pages/SignInPage'
+import TeamPage from '../pages/TeamPage'
 
 beforeEach(() => {
   sessionStorage.clear()
@@ -120,6 +121,47 @@ describe('axe accessibility baseline', () => {
     await user.click(screen.getByRole('tab', { name: 'Modules' }))
     await screen.findByLabelText('Northwind onboarding revamp module progress')
     expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('Team page (signed in as admin) has no axe violations', async () => {
+    sessionStorage.setItem('vantage-demo-user', JSON.stringify(demoUsers[0]))
+    const { container } = render(
+      <MemoryRouter initialEntries={['/team']}>
+        <AuthProvider>
+          <DataProvider>
+            <ToastProvider>
+              <Routes>
+                <Route path="/team" element={<TeamPage />} />
+              </Routes>
+            </ToastProvider>
+          </DataProvider>
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+    await screen.findByRole('table', { name: /Workspace members/ })
+    const results = await axe(container)
+    expect(results).toHaveNoViolations()
+  })
+
+  it('Team page (signed in as viewer, controls disabled) has no axe violations', async () => {
+    sessionStorage.setItem('vantage-demo-user', JSON.stringify(demoUsers[2]))
+    const { container } = render(
+      <MemoryRouter initialEntries={['/team']}>
+        <AuthProvider>
+          <DataProvider>
+            <ToastProvider>
+              <Routes>
+                <Route path="/team" element={<TeamPage />} />
+              </Routes>
+            </ToastProvider>
+          </DataProvider>
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+    await screen.findByRole('table', { name: /Workspace members/ })
+    expect(screen.getByLabelText('Change role for Sara Moreau')).toBeDisabled()
+    const results = await axe(container)
+    expect(results).toHaveNoViolations()
   })
 
   it('Command palette (opened with Ctrl+K) has no axe violations', async () => {

@@ -1,4 +1,4 @@
-# Accessibility baseline — Phase 2 + Phase 3 + Phase 4 (Analytics + Projects)
+# Accessibility baseline — Phase 2 + Phase 3 + Phase 4 (Analytics + Projects + Team)
 
 Audit date: 3 December 2026. Tool: axe-core 4.14 via vitest-axe 0.1.0,
 run in Vitest (jsdom) — see `src/test/a11y.test.tsx`. Token contrast is
@@ -15,8 +15,21 @@ asserted separately in `src/test/tokens.test.ts` (see below).
 | Analytics (`/analytics`, signed in as admin) | **0 violations** (Phase 4) |
 | Projects board (`/projects`, signed in as admin) | **0 violations** (Phase 4) |
 | Projects cycles, list, and modules tabs (`/projects`, signed in as admin) | **0 violations** (Phase 4) |
+| Team (`/team`, signed in as admin) | **0 violations** (Phase 4) |
+| Team (`/team`, signed in as viewer — role controls disabled) | **0 violations** (Phase 4) |
 
 ## Violations found and fixed
+
+### Phase 4 (Team)
+
+No violations found on the Team page on the first run — as admin and
+as viewer. The page was built with the same patterns that passed in
+earlier phases: semantic `<table>`s with captions and `scope="col"`,
+labelled native `<select>`/`<input>` controls (the per-row role
+selects carry a visible label naming the member), badges that carry
+their meaning in text rather than colour alone, and `role="status"`
+live regions for role-change and invite feedback. Disabled controls
+for non-admins are native `disabled` attributes, which axe accepts.
 
 ### Phase 4 (Projects)
 

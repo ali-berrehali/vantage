@@ -98,6 +98,25 @@ Backups (also verified free): `clarity`, `orbit`.
   99.31%, src/pages 94.35% (ProjectsPage 96.41%); axe 0 violations
   on the board and on the cycles/list/modules tabs.
 - Team: members, invites, roles & permissions, activity log.
+  ✅ DONE 3 Dec 2026 — Team page at `/team`: 7 members seeded from
+  the 3 demo auth users plus 4 more (1 admin, 4 members, 2 viewers;
+  Tom Becker still invited), invites (2 pending, 1 accepted) with
+  validation — blank, malformed, duplicate-member, and
+  duplicate-pending addresses are all rejected inline — stored
+  locally as pending, clearly labelled demo-only, no email is ever
+  sent; role changes are admin-only (controls disabled for members
+  and viewers with the reason shown, and the handler re-checks the
+  role before writing); roles & permissions matrix grounded in the
+  real guards (Settings is RequireRole admin/member, everything else
+  is RequireAuth, kanban moves have no role check); activity log
+  seeded with 5 entries and appended on every role change and
+  invite, newest first. AI layer cites members and invites (who the
+  admins are, member counts by role, when a member joined, pending
+  invites) and refuses without grounding when the snapshot has no
+  members; the weekly report gains a Team section. 36 new tests
+  (191 total); coverage src/team 100%, src/ai 98.12%, src/data
+  99.36%, src/pages 94.43%; axe 0 violations on the Team page as
+  admin and as viewer.
 - Settings & billing: workspace settings, plan/billing screens (UI +
   data model; payments stubbed, no real charges).
 - Done: every sidebar section is a real working page on demo data;

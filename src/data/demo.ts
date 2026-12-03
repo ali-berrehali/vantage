@@ -93,6 +93,46 @@ export interface Cycle {
   workItemIds: string[]
 }
 
+/**
+ * One workspace member (Phase 4, team). `role` is the auth role from
+ * `src/auth/demoUsers.ts`; the three demo users are members here too,
+ * so the team list and the sign-in list never disagree. `joinedDate`
+ * is an ISO date (YYYY-MM-DD); for an `invited` member it is the date
+ * the invite was sent.
+ */
+export interface Member {
+  id: string
+  name: string
+  email: string
+  role: 'admin' | 'member' | 'viewer'
+  status: 'active' | 'invited'
+  joinedDate: string
+}
+
+/** One invite to join the workspace (Phase 4, team). */
+export interface Invite {
+  id: string
+  email: string
+  role: 'admin' | 'member' | 'viewer'
+  status: 'pending' | 'accepted'
+  /** ISO date (YYYY-MM-DD) the invite was sent. */
+  sentDate: string
+}
+
+/**
+ * One activity-log entry (Phase 4, team). `action` is a verb phrase
+ * that reads naturally after the actor, e.g. "invited" or "changed
+ * the role of"; `target` is the person or email it acted on.
+ * `timestamp` is an ISO 8601 UTC string.
+ */
+export interface ActivityLogEntry {
+  id: string
+  actor: string
+  action: string
+  target: string
+  timestamp: string
+}
+
 export const aiSuggestions: string[] = [
   'Summarize this week’s churn risk',
   'Draft the Q1 revenue report',
@@ -100,4 +140,6 @@ export const aiSuggestions: string[] = [
   'What is the funnel conversion rate?',
   'How is retention doing?',
   'How many work items are in progress?',
+  'Who are the admins?',
+  'How many team members are there?',
 ]

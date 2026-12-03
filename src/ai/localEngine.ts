@@ -8,7 +8,7 @@
  */
 
 import { averageRetention, computeCohortRetention, computeFunnelRates } from '../analytics/analytics'
-import type { Cohort, Cycle, FunnelStage, Kpi, Project, RevenuePoint, WorkItem } from '../data/demo'
+import type { Cohort, Cycle, FunnelStage, Invite, Kpi, Member, Project, RevenuePoint, WorkItem } from '../data/demo'
 import type { AiAnswer, AiCitation, AiProvider, WorkspaceSnapshot } from './types'
 
 const money = (n: number) => `$${n.toLocaleString('en-US')}`
@@ -87,6 +87,27 @@ function cycleCitation(cycle: Cycle, inScope: number, done: number): AiCitation 
   }
 }
 
+function memberCitation(member: Member): AiCitation {
+  return {
+    id: member.id,
+    kind: 'member',
+    label: member.name,
+    detail:
+      `${member.name}: ${member.role}, ${member.status}, ` +
+      `email ${member.email}, joined ${member.joinedDate}`,
+  }
+}
+
+function inviteCitation(invite: Invite): AiCitation {
+  return {
+    id: invite.id,
+    kind: 'invite',
+    label: invite.email,
+    detail:
+      `Invite to ${invite.email}: ${invite.role}, ${invite.status}, sent ${invite.sentDate}`,
+  }
+}
+
 function findKpi(kpis: Kpi[], id: string): Kpi | undefined {
   return kpis.find((kpi) => kpi.id === id)
 }
@@ -99,8 +120,8 @@ function pctChange(first: number, last: number): string {
 export const NO_GROUNDING_TEXT =
   'I do not have workspace data on that, so I cannot answer it with ' +
   'figures. Ask me about revenue, churn, active workspaces, AI tasks, ' +
-  'retention, the signup funnel, project health, work items, or cycles — ' +
-  'those are the records I can cite.'
+  'retention, the signup funnel, project health, work items, cycles, or ' +
+  'team members — those are the records I can cite.'
 
 function refusal(): AiAnswer {
   return { text: NO_GROUNDING_TEXT, citations: [], grounded: false }
@@ -358,6 +379,87 @@ function cycleAnswer(snapshot: WorkspaceSnapshot, q: string): AiAnswer | null {
   }
 }
 
+/** Answers team questions: admins, member counts, join dates, invites. */
+function teamAnswer(snapshot: WorkspaceSnapshot, q: string): AiAnswer | null {
+  if (
+    !q.includes('team') &&
+    !q.includes('member') &&
+    !q.includes('admin') &&
+    !q.includes('invite') &&
+    !q.includes('join')
+  ) {
+    return null
+  }
+  const members = snapshot.members ?? []
+  if (members.length === 0) return null
+  const invites = snapshot.invites ?? []
+
+  // "Who is admin?" / "Who are the admins?"
+  if (q.includes('admin')) {
+    const admins = members.filter((member) => member.role === 'admin')
+    return {
+      grounded: true,
+      citations: admins.map(memberCitation),
+      text:
+        admins.length === 0
+          ? 'There are no admins in this workspace.'
+          : `${admins.length} admin${admins.length === 1 ? '' : 's'} in this workspace:\n` +
+            admins
+              .map((member) => `- ${member.name} (${member.email}, joined ${member.joinedDate}).`)
+              .join('\n'),
+    }
+  }
+
+  // "When did Sara Moreau join?" / "Who joined when?"
+  const named = members.find((member) => q.includes(member.name.toLowerCase()))
+  if (named) {
+    return {
+      grounded: true,
+      citations: [memberCitation(named)],
+      text:
+        `${named.name} joined on ${named.joinedDate} as ${named.role} ` +
+        `(status ${named.status}, email ${named.email}).`,
+    }
+  }
+
+  // "How many invites are pending?"
+  if (q.includes('invite')) {
+    const pending = invites.filter((invite) => invite.status === 'pending')
+    return {
+      grounded: true,
+      citations: pending.map(inviteCitation),
+      text:
+        pending.length === 0
+          ? 'There are no pending invites in this workspace.'
+          : `${pending.length} pending invite${pending.length === 1 ? '' : 's'}:\n` +
+            pending
+              .map((invite) => `- ${invite.email} as ${invite.role}, sent ${invite.sentDate}.`)
+              .join('\n'),
+    }
+  }
+
+  // General team question: counts by role, then the member list.
+  const byRole = (role: 'admin' | 'member' | 'viewer') =>
+    members.filter((member) => member.role === role).length
+  const countText = (n: number, singular: string, plural: string) =>
+    `${n} ${n === 1 ? singular : plural}`
+  return {
+    grounded: true,
+    citations: members.map(memberCitation),
+    text:
+      `There are ${members.length} team members: ` +
+      `${countText(byRole('admin'), 'admin', 'admins')}, ` +
+      `${countText(byRole('member'), 'member', 'members')}, ` +
+      `${countText(byRole('viewer'), 'viewer', 'viewers')}.\n` +
+      members
+        .map(
+          (member) =>
+            `- ${member.name}: ${member.role}, ${member.status}, joined ${member.joinedDate}.`,
+        )
+        .join('\n'),
+  }
+}
+
 function greetingAnswer(): AiAnswer {
   return {
     grounded: true,
@@ -366,7 +468,7 @@ function greetingAnswer(): AiAnswer {
       'I answer from workspace data only, and I cite every record I use. ' +
       'Ask me about revenue, churn, retention, the signup funnel, active ' +
       'workspaces, AI tasks, a project by name, work items in progress, ' +
-      'cycles, or which projects need attention today.',
+      'cycles, team members, or which projects need attention today.',
   }
 }
 
@@ -398,6 +500,15 @@ export class LocalAiEngine implements AiProvider {
     }
     if (q.includes('cycle') || q.includes('sprint')) {
       return cycleAnswer(snapshot, q) ?? refusal()
+    }
+    if (
+      q.includes('team') ||
+      q.includes('member') ||
+      q.includes('admin') ||
+      q.includes('invite') ||
+      q.includes('join')
+    ) {
+      return teamAnswer(snapshot, q) ?? refusal()
     }
     if (
       q.includes('work item') ||

@@ -339,3 +339,68 @@ describe('Command palette — filtering', () => {
     expect(filterPaletteItems('zzzz-no-match', items)).toEqual([])
   })
 })
+
+describe('LocalAiEngine — team answers', () => {
+  it('names the admins, with member citations', async () => {
+    const engine = new LocalAiEngine()
+    const answer = await engine.generate('Who are the admins?', await demoSnapshot())
+    expect(answer.grounded).toBe(true)
+    expect(answer.text).toContain('Ali Berrehail')
+    expect(answer.text).toContain('1 admin')
+    expect(answer.citations.map((c) => c.kind)).toContain('member')
+    expect(answer.citations.map((c) => c.label)).toContain('Ali Berrehail')
+  })
+
+  it('counts team members by role from the snapshot', async () => {
+    const engine = new LocalAiEngine()
+    const answer = await engine.generate('How many team members are there?', await demoSnapshot())
+    expect(answer.grounded).toBe(true)
+    expect(answer.text).toContain('7 team members')
+    expect(answer.text).toContain('1 admin,')
+    expect(answer.text).toContain('4 members')
+    expect(answer.text).toContain('2 viewers')
+    expect(answer.text).toContain('Sara Moreau')
+  })
+
+  it('answers when a named member joined', async () => {
+    const engine = new LocalAiEngine()
+    const answer = await engine.generate('When did Sara Moreau join?', await demoSnapshot())
+    expect(answer.grounded).toBe(true)
+    expect(answer.text).toContain('2026-02-03')
+    expect(answer.text).toContain('member')
+    expect(answer.citations).toHaveLength(1)
+    expect(answer.citations[0].label).toBe('Sara Moreau')
+  })
+
+  it('lists pending invites, with invite citations', async () => {
+    const engine = new LocalAiEngine()
+    const answer = await engine.generate('How many invites are pending?', await demoSnapshot())
+    expect(answer.grounded).toBe(true)
+    expect(answer.text).toContain('2 pending invites')
+    expect(answer.text).toContain('nina@vantage.demo')
+    expect(answer.text).toContain('omar@vantage.demo')
+    expect(answer.citations.map((c) => c.kind)).toContain('invite')
+  })
+
+  it('refuses team questions when the snapshot has no members', async () => {
+    const engine = new LocalAiEngine()
+    const snapshot: WorkspaceSnapshot = { kpis: [], revenue: [], projects: [], members: [], invites: [] }
+    const answer = await engine.generate('Who are the admins?', snapshot)
+    expect(answer.grounded).toBe(false)
+    expect(answer.citations).toEqual([])
+    expect(answer.text).toContain('do not have workspace data')
+  })
+
+  it('weekly report includes the team section from the snapshot', async () => {
+    const report = buildWeeklyReport(await demoSnapshot())
+    expect(report.markdown).toContain('## Team')
+    expect(report.markdown).toContain('7 team members: 1 admin(s), 4 member(s), 2 viewer(s).')
+    expect(report.markdown).toContain('2 pending invite(s).')
+  })
+
+  it('weekly report handles a snapshot with no members without inventing figures', async () => {
+    const report = buildWeeklyReport({ kpis: [], revenue: [], projects: [] })
+    expect(report.markdown).toContain('## Team')
+    expect(report.markdown).toContain('No members are stored in this workspace.')
+  })
+})

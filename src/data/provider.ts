@@ -7,7 +7,7 @@
  * backend is configured (Phase 4+).
  */
 
-import type { Cohort, Cycle, FunnelStage, Kpi, Project, RevenuePoint, WorkItem } from './demo'
+import type { ActivityLogEntry, Cohort, Cycle, FunnelStage, Invite, Kpi, Member, Project, RevenuePoint, WorkItem } from './demo'
 
 export interface ListOptions<T> {
   /** Exact-match filters: every provided field must equal the record's value. */
@@ -289,6 +289,9 @@ export interface DemoProviders {
   funnelProvider: DataProvider<FunnelStage>
   workItemProvider: DataProvider<WorkItem>
   cycleProvider: DataProvider<Cycle>
+  memberProvider: DataProvider<Member>
+  inviteProvider: DataProvider<Invite>
+  activityLogProvider: DataProvider<ActivityLogEntry>
 }
 
 /**
@@ -369,6 +372,44 @@ export const seedCycles: Cycle[] = [
   },
 ]
 
+/**
+ * Demo members (Phase 4, team). The first three are the demo auth
+ * users (same ids, names, emails, and roles as `src/auth/demoUsers`),
+ * so the team list and the sign-in list never disagree. The other
+ * four are ordinary demo members; Tom Becker is still invited, not
+ * yet active.
+ */
+export const seedMembers: Member[] = [
+  { id: 'm1', name: 'Ali Berrehail', email: 'admin@vantage.demo', role: 'admin', status: 'active', joinedDate: '2026-01-15' },
+  { id: 'm2', name: 'Sara Moreau', email: 'member@vantage.demo', role: 'member', status: 'active', joinedDate: '2026-02-03' },
+  { id: 'm3', name: 'Jon Okafor', email: 'viewer@vantage.demo', role: 'viewer', status: 'active', joinedDate: '2026-03-10' },
+  { id: 'm4', name: 'Lena Fontaine', email: 'lena@vantage.demo', role: 'member', status: 'active', joinedDate: '2026-04-22' },
+  { id: 'm5', name: 'Marco Reyes', email: 'marco@vantage.demo', role: 'member', status: 'active', joinedDate: '2026-06-08' },
+  { id: 'm6', name: 'Priya Nair', email: 'priya@vantage.demo', role: 'viewer', status: 'active', joinedDate: '2026-09-14' },
+  { id: 'm7', name: 'Tom Becker', email: 'tom@vantage.demo', role: 'member', status: 'invited', joinedDate: '2026-11-30' },
+]
+
+/** Demo invites (Phase 4, team): two pending, one accepted (Priya). */
+export const seedInvites: Invite[] = [
+  { id: 'i1', email: 'nina@vantage.demo', role: 'member', status: 'pending', sentDate: '2026-12-01' },
+  { id: 'i2', email: 'omar@vantage.demo', role: 'viewer', status: 'pending', sentDate: '2026-12-02' },
+  { id: 'i3', email: 'priya@vantage.demo', role: 'viewer', status: 'accepted', sentDate: '2026-09-14' },
+]
+
+/**
+ * Seeded activity log (Phase 4, team), oldest first; the page shows
+ * newest first. Every entry matches the seed data it describes:
+ * Priya's accepted invite is her join, Sara's role change is in the
+ * past, and the two pending invites are the two newest entries.
+ */
+export const seedActivityLog: ActivityLogEntry[] = [
+  { id: 'a1', actor: 'Ali Berrehail', action: 'invited', target: 'Priya Nair', timestamp: '2026-09-14T09:12:00Z' },
+  { id: 'a2', actor: 'Ali Berrehail', action: 'changed the role of', target: 'Sara Moreau from viewer to member', timestamp: '2026-10-05T14:30:00Z' },
+  { id: 'a3', actor: 'Ali Berrehail', action: 'invited', target: 'Tom Becker', timestamp: '2026-11-30T11:05:00Z' },
+  { id: 'a4', actor: 'Ali Berrehail', action: 'invited', target: 'nina@vantage.demo', timestamp: '2026-12-01T10:20:00Z' },
+  { id: 'a5', actor: 'Ali Berrehail', action: 'invited', target: 'omar@vantage.demo', timestamp: '2026-12-02T15:44:00Z' },
+]
+
 /** Fresh demo providers, each seeded with the demo dataset. */
 export function createDemoProviders(): DemoProviders {
   return {
@@ -379,5 +420,8 @@ export function createDemoProviders(): DemoProviders {
     funnelProvider: new InMemoryDataProvider<FunnelStage>(seedFunnel),
     workItemProvider: new InMemoryDataProvider<WorkItem>(seedWorkItems),
     cycleProvider: new InMemoryDataProvider<Cycle>(seedCycles),
+    memberProvider: new InMemoryDataProvider<Member>(seedMembers),
+    inviteProvider: new InMemoryDataProvider<Invite>(seedInvites),
+    activityLogProvider: new InMemoryDataProvider<ActivityLogEntry>(seedActivityLog),
   }
 }

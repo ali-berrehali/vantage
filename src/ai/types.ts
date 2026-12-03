@@ -7,12 +7,12 @@
  * replacement behind an environment key.
  */
 
-import type { Cohort, Cycle, FunnelStage, Kpi, Project, RevenuePoint, WorkItem } from '../data/demo'
+import type { Cohort, Cycle, FunnelStage, Invite, Kpi, Member, Project, RevenuePoint, WorkItem } from '../data/demo'
 
 /** One workspace record an answer is grounded in. */
 export interface AiCitation {
   id: string
-  kind: 'kpi' | 'revenue' | 'project' | 'cohort' | 'funnel' | 'work-item' | 'cycle'
+  kind: 'kpi' | 'revenue' | 'project' | 'cohort' | 'funnel' | 'work-item' | 'cycle' | 'member' | 'invite'
   /** Short label shown with the answer, e.g. a project name. */
   label: string
   /** The exact figure or fact the answer uses. */
@@ -52,6 +52,10 @@ export interface WorkspaceSnapshot {
   workItems?: WorkItem[]
   /** Time-boxed cycles (Phase 4 projects). */
   cycles?: Cycle[]
+  /** Workspace members (Phase 4 team). */
+  members?: Member[]
+  /** Workspace invites (Phase 4 team). */
+  invites?: Invite[]
 }
 
 export interface AiProvider {

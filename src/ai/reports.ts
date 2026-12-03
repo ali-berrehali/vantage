@@ -110,6 +110,18 @@ export function buildWeeklyReport(snapshot: WorkspaceSnapshot): GeneratedReport 
         ]
       : ['- No work items are stored in this workspace.']),
     '',
+    '## Team',
+    '',
+    ...((snapshot.members ?? []).length > 0
+      ? [
+          `- ${(snapshot.members ?? []).length} team members: ` +
+            `${(snapshot.members ?? []).filter((m) => m.role === 'admin').length} admin(s), ` +
+            `${(snapshot.members ?? []).filter((m) => m.role === 'member').length} member(s), ` +
+            `${(snapshot.members ?? []).filter((m) => m.role === 'viewer').length} viewer(s).`,
+          `- ${(snapshot.invites ?? []).filter((i) => i.status === 'pending').length} pending invite(s).`,
+        ]
+      : ['- No members are stored in this workspace.']),
+    '',
     '## What needs attention today',
     '',
     ...(insights.length > 0

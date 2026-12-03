@@ -68,7 +68,19 @@ Backups (also verified free): `clarity`, `orbit`.
 ## Phase 4 — Analytics, projects, team, settings
 
 - Analytics: revenue/retention/funnel charts, cohort table, exportable
-  CSV reports, scheduled email digests (UI + data model).
+  CSV reports, scheduled email digests (UI + data model). ✅ DONE 3 Dec
+  2026 — Analytics page at `/analytics`: revenue bar chart + MRR/ARR/
+  total/growth summary (MRR $48,290, ARR $579,480, total $440,440, +70.0%
+  over 12 months, all from the demo series), cohort retention table
+  (month-1 retention 98.0% average, consistent with the 2.1% churn KPI),
+  signup → trial → paid funnel (4,820 → 2,940 → 1,284; 26.6% overall,
+  final stage matches the Active workspaces KPI), real CSV exports for
+  all three datasets, scheduled digest UI (daily/weekly/monthly +
+  recipients in localStorage, clearly labelled demo-only — no email is
+  sent). AI layer cites the same figures: funnel and retention answers
+  in the local engine, analytics section in the weekly report. 26 new
+  tests; coverage src/ai 98.95%, src/analytics 90.59%, src/data 99.2%;
+  axe 0 violations on the Analytics page.
 - Projects: kanban board with drag-and-drop, list/calendar views,
   cycles (sprints) with burndown, modules with progress roll-ups.
 - Team: members, invites, roles & permissions, activity log.

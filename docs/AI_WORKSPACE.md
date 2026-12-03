@@ -58,6 +58,26 @@ save, rename, delete, and re-run prompts from the AI Workspace page.
 The AI Workspace page renders the report and offers it as a `.md`
 file download (`downloadMarkdown`).
 
+## Analytics grounding (Phase 4)
+
+The snapshot also carries the analytics dataset (`cohorts`, `funnel`
+— see `src/ai/context.ts`), loaded through the same providers the
+Analytics page uses, so the assistant cites exactly the figures the
+page shows: MRR $48,290, ARR $579,480, funnel conversion 26.6%
+overall, average month-1 retention 98.0%. The local engine answers
+funnel questions ("What is the funnel conversion rate?", trial,
+signup) and retention questions ("How is retention doing?", cohort)
+with `funnel` / `cohort` citations, and the weekly report has an
+Analytics section with the same figures. When the snapshot has no
+analytics data, the engine refuses instead of inventing figures.
+
+The analytics computations live in `src/analytics/`:
+`analytics.ts` (revenue summary, cohort retention, funnel rates),
+`csv.ts` (CSV builders + `downloadCsv`, same pattern as
+`downloadMarkdown`), `digest.ts` (scheduled-digest settings in
+localStorage under `vantage-analytics-digest-v1` — demo/stub, no
+email is ever sent).
+
 ## Command palette
 
 `src/components/CommandPalette.tsx`, opened with Cmd/Ctrl+K from

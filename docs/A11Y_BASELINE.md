@@ -1,4 +1,4 @@
-# Accessibility baseline — Phase 2 + Phase 3
+# Accessibility baseline — Phase 2 + Phase 3 + Phase 4 (Analytics)
 
 Audit date: 3 December 2026. Tool: axe-core 4.14 via vitest-axe 0.1.0,
 run in Vitest (jsdom) — see `src/test/a11y.test.tsx`. Token contrast is
@@ -12,8 +12,18 @@ asserted separately in `src/test/tokens.test.ts` (see below).
 | Sign-in (`/sign-in`) | **0 violations** |
 | AI Workspace (`/ai-workspace`, signed in as admin) | **0 violations** (Phase 3) |
 | Command palette (opened with Ctrl+K on the Dashboard) | **0 violations** (Phase 3) |
+| Analytics (`/analytics`, signed in as admin) | **0 violations** (Phase 4) |
 
 ## Violations found and fixed
+
+### Phase 4
+
+No violations found on the Analytics page on the first run. The page
+was built with the same patterns that passed in earlier phases:
+semantic `<table>` with captions and `scope="col"`, charts as
+`<svg role="img">` with text summaries plus full data tables as text
+alternatives, labelled native `<select>`/`<input>` controls, and
+`role="status"`/`role="alert"` live regions for digest feedback.
 
 ### Phase 3
 

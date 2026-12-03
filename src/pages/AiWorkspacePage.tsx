@@ -45,7 +45,7 @@ export default function AiWorkspacePage() {
   const [messages, setMessages] = useState<AiMessage[]>([
     {
       role: 'assistant',
-      text: 'Hello. I answer from workspace data only and cite every record I use. Ask about revenue, churn, or project health — or generate a report below.',
+      text: 'Hello. I answer from workspace data only and cite every record I use. Ask about revenue, churn, retention, the signup funnel, or project health — or generate a report below.',
       grounded: true,
       citations: [],
     },
@@ -248,7 +248,7 @@ export default function AiWorkspacePage() {
               type="text"
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              placeholder="Ask about revenue, churn, or project health…"
+              placeholder="Ask about revenue, churn, retention, or the funnel…"
               autoComplete="off"
               className="min-w-0 flex-1 rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-faint"
             />

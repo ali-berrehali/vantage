@@ -7,7 +7,33 @@
  */
 
 import type { WorkspaceSnapshot } from './types'
+import { averageRetention, computeCohortRetention, computeFunnelRates, computeRevenueSummary } from '../analytics/analytics'
 import { computeInsights } from './insights'
+
+function analyticsLines(snapshot: WorkspaceSnapshot): string[] {
+  const lines: string[] = []
+  const summary = computeRevenueSummary(snapshot.revenue)
+  if (summary.mrr !== null && summary.arr !== null) {
+    lines.push(
+      `- MRR: ${money(summary.mrr)}; ARR run rate: ${money(summary.arr)}` +
+        (summary.growthPct === null ? '.' : `; 12-month revenue growth: ${summary.growthPct.toFixed(1)}%.`),
+    )
+  }
+  const funnelRates = computeFunnelRates(snapshot.funnel ?? [])
+  if (funnelRates.length > 0) {
+    const overall = funnelRates[funnelRates.length - 1].rateOverall
+    lines.push(
+      `- Signup to paid conversion: ${overall}% overall ` +
+        `(${funnelRates.map((r) => `${r.stage} ${r.count.toLocaleString('en-US')}`).join(' → ')}).`,
+    )
+  }
+  const retentionRows = computeCohortRetention(snapshot.cohorts ?? [])
+  const month1 = averageRetention(retentionRows, 1)
+  if (month1 !== null) {
+    lines.push(`- Average month-1 cohort retention: ${month1}%.`)
+  }
+  return lines
+}
 
 function money(n: number): string {
   return `$${n.toLocaleString('en-US')}`
@@ -37,6 +63,7 @@ export function buildWeeklyReport(snapshot: WorkspaceSnapshot): GeneratedReport 
       ? `${(((last.revenue - first.revenue) / first.revenue) * 100).toFixed(1)}%`
       : 'n/a'
   const insights = computeInsights(snapshot)
+  const analytics = analyticsLines(snapshot)
   const lines = [
     '# Weekly business summary',
     '',
@@ -51,6 +78,12 @@ export function buildWeeklyReport(snapshot: WorkspaceSnapshot): GeneratedReport 
     first && last
       ? `- Revenue grew from ${money(first.revenue)} in ${first.month} to ${money(last.revenue)} in ${last.month} (${growth} over 12 months).`
       : '- No revenue series is stored in this workspace.',
+    '',
+    '## Analytics',
+    '',
+    ...(analytics.length > 0
+      ? analytics
+      : ['- No analytics data is stored in this workspace.']),
     '',
     '## Projects',
     '',

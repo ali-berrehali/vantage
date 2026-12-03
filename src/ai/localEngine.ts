@@ -7,7 +7,8 @@
  * engine says so instead of inventing figures.
  */
 
-import type { Kpi, Project, RevenuePoint } from '../data/demo'
+import { averageRetention, computeCohortRetention, computeFunnelRates } from '../analytics/analytics'
+import type { Cohort, FunnelStage, Kpi, Project, RevenuePoint } from '../data/demo'
 import type { AiAnswer, AiCitation, AiProvider, WorkspaceSnapshot } from './types'
 
 const money = (n: number) => `$${n.toLocaleString('en-US')}`
@@ -42,6 +43,28 @@ function revenueCitation(point: RevenuePoint): AiCitation {
   }
 }
 
+function cohortCitation(cohort: Cohort, month1Retention: number | null): AiCitation {
+  return {
+    id: cohort.id,
+    kind: 'cohort',
+    label: `${cohort.cohort} cohort`,
+    detail:
+      `${cohort.cohort} cohort: ${cohort.customers} customers, ` +
+      (month1Retention === null
+        ? 'no retention data after signup yet'
+        : `${month1Retention}% retained after one month`),
+  }
+}
+
+function funnelCitation(stage: FunnelStage, rate: string): AiCitation {
+  return {
+    id: stage.id,
+    kind: 'funnel',
+    label: `Funnel: ${stage.stage}`,
+    detail: `${stage.stage}: ${stage.count.toLocaleString('en-US')} (${rate})`,
+  }
+}
+
 function findKpi(kpis: Kpi[], id: string): Kpi | undefined {
   return kpis.find((kpi) => kpi.id === id)
 }
@@ -54,7 +77,8 @@ function pctChange(first: number, last: number): string {
 export const NO_GROUNDING_TEXT =
   'I do not have workspace data on that, so I cannot answer it with ' +
   'figures. Ask me about revenue, churn, active workspaces, AI tasks, ' +
-  'or project health — those are the records I can cite.'
+  'retention, the signup funnel, or project health — those are the ' +
+  'records I can cite.'
 
 function refusal(): AiAnswer {
   return { text: NO_GROUNDING_TEXT, citations: [], grounded: false }
@@ -73,6 +97,60 @@ function revenueAnswer(snapshot: WorkspaceSnapshot): AiAnswer | null {
       `Monthly recurring revenue is ${mrr.value} (${mrr.delta} versus last month). ` +
       `Revenue in the demo series grew from ${money(first.revenue)} in ${first.month} ` +
       `to ${money(last.revenue)} in ${last.month}, a ${pctChange(first.revenue, last.revenue)} increase over 12 months.`,
+  }
+}
+
+function funnelAnswer(snapshot: WorkspaceSnapshot): AiAnswer | null {
+  const stages = snapshot.funnel ?? []
+  if (stages.length === 0) return null
+  const rates = computeFunnelRates(stages)
+  const overall = rates[rates.length - 1].rateOverall
+  const lines = rates.map((rate) => {
+    const conversion =
+      rate.rateFromPrevious === null
+        ? 'start of the funnel'
+        : `${rate.rateFromPrevious}% of the previous stage`
+    return `- ${rate.stage}: ${rate.count.toLocaleString('en-US')} (${conversion}; ${rate.rateOverall}% of all signups).`
+  })
+  return {
+    grounded: true,
+    citations: rates.map((rate, index) =>
+      funnelCitation(
+        stages[index],
+        index === 0 ? 'start of the funnel' : `${rate.rateFromPrevious}% of the previous stage`,
+      ),
+    ),
+    text:
+      `Signup to paid conversion is ${overall}% overall:\n${lines.join('\n')}`,
+  }
+}
+
+function retentionAnswer(snapshot: WorkspaceSnapshot): AiAnswer | null {
+  const cohorts = snapshot.cohorts ?? []
+  if (cohorts.length === 0) return null
+  const rows = computeCohortRetention(cohorts)
+  const month1 = averageRetention(rows, 1)
+  const churn = snapshot.kpis.find((kpi) => kpi.id === 'churn')
+  const lines = rows
+    .map((row) => {
+      const first = row.months[1]
+      return `- ${row.cohort} cohort: ${row.customers} customers, ` +
+        (first === null ? 'no month-1 data yet' : `${first}% retained after one month`)
+    })
+    .join('\n')
+  return {
+    grounded: true,
+    citations: [
+      ...cohorts.map((cohort, index) =>
+        cohortCitation(cohort, rows[index].months[1]),
+      ),
+      ...(churn ? [kpiCitation(churn)] : []),
+    ],
+    text:
+      `Average month-1 retention is ${month1 === null ? 'not recorded' : `${month1}%`} ` +
+      `across the cohorts with data` +
+      (churn ? `, consistent with the monthly churn rate of ${churn.value}` : '') +
+      `. Cohort detail:\n${lines}`,
   }
 }
 
@@ -182,8 +260,9 @@ function greetingAnswer(): AiAnswer {
     citations: [],
     text:
       'I answer from workspace data only, and I cite every record I use. ' +
-      'Ask me about revenue, churn, active workspaces, AI tasks, a project ' +
-      'by name, or which projects need attention today.',
+      'Ask me about revenue, churn, retention, the signup funnel, active ' +
+      'workspaces, AI tasks, a project by name, or which projects need ' +
+      'attention today.',
   }
 }
 
@@ -228,6 +307,19 @@ export class LocalAiEngine implements AiProvider {
     }
     if (q.includes('churn')) {
       return churnAnswer(snapshot) ?? refusal()
+    }
+    if (
+      q.includes('funnel') ||
+      q.includes('conversion') ||
+      q.includes('trial') ||
+      q.includes('signup') ||
+      q.includes('sign-up') ||
+      q.includes('sign up')
+    ) {
+      return funnelAnswer(snapshot) ?? refusal()
+    }
+    if (q.includes('retention') || q.includes('cohort')) {
+      return retentionAnswer(snapshot) ?? refusal()
     }
     const byName = projectAnswer(snapshot, q)
     if (byName) return byName

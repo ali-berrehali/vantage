@@ -63,7 +63,7 @@ Key architectural ideas (borrowed as **ideas**, not code — see
 | 1 | Research, plan, design tokens, scaffold, dashboard slice | **Done — this run** |
 | 2 | Design-system components, data layer, tests, a11y baseline | **Done — this run** |
 | 3 | AI workspace: grounded assistant, saved prompts, command palette | **Done — this run** |
-| 4 | Analytics, projects (kanban), team & roles, settings, billing | Planned |
+| 4 | Analytics (revenue, retention, funnel, CSV export, digest stub), projects (kanban), team & roles, settings, billing | Analytics **done** — projects, team, settings planned |
 | 5 | Polish, E2E tests, WCAG AA audit, publish | Planned |
 
 Full detail, verification steps, and done-criteria per phase:

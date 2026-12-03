@@ -8,6 +8,7 @@ import Sidebar from './components/Sidebar'
 import { ToastProvider } from './components/ui/Toast'
 import { DataProvider } from './data/DataProvider'
 import AiWorkspacePage from './pages/AiWorkspacePage'
+import AnalyticsPage from './pages/AnalyticsPage'
 import DashboardPage from './pages/DashboardPage'
 import PlaceholderPage from './pages/PlaceholderPage'
 import SignInPage from './pages/SignInPage'
@@ -99,7 +100,7 @@ function Shell() {
             <Outlet />
           </main>
           <footer className="border-t border-line px-6 py-3 text-xs text-ink-faint">
-            Phase 3 slice — demo data only. Built from scratch by Ali Berrehail.
+            Phase 4 slice — demo data only. Built from scratch by Ali Berrehail.
           </footer>
         </div>
       </div>
@@ -128,16 +129,7 @@ export default function App() {
                 }
               >
                 <Route path="/" element={<DashboardPage />} />
-                <Route
-                  path="/analytics"
-                  element={
-                    <PlaceholderPage
-                      title="Analytics"
-                      phase="Phase 4"
-                      description="Revenue, retention, and funnel analytics with exportable reports and scheduled digests."
-                    />
-                  }
-                />
+                <Route path="/analytics" element={<AnalyticsPage />} />
                 <Route path="/ai-workspace" element={<AiWorkspacePage />} />
                 <Route path="/ai" element={<AiWorkspacePage />} />
                 <Route

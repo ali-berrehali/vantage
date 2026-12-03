@@ -32,6 +32,8 @@ export function buildPaletteItems(
   ]
   const actions: PaletteItem[] = [
     { id: 'ai-revenue', group: 'AI actions', title: 'Ask AI: how is revenue doing?', hint: 'Grounded answer with citations', keywords: 'ask ai revenue mrr', run: () => onAskAi('How is revenue doing?') },
+    { id: 'ai-funnel', group: 'AI actions', title: 'Ask AI: what is the funnel conversion rate?', hint: 'Grounded answer with citations', keywords: 'ask ai funnel conversion trial signup paid', run: () => onAskAi('What is the funnel conversion rate?') },
+    { id: 'ai-retention', group: 'AI actions', title: 'Ask AI: how is retention doing?', hint: 'Grounded answer with citations', keywords: 'ask ai retention cohort churn', run: () => onAskAi('How is retention doing?') },
     { id: 'ai-attention', group: 'AI actions', title: 'Ask AI: which projects need attention?', hint: 'Grounded answer with citations', keywords: 'ask ai attention at risk blocked projects', run: () => onAskAi('Which projects need attention today?') },
     { id: 'ai-summary', group: 'AI actions', title: 'Ask AI: summarize the business', hint: 'Grounded answer with citations', keywords: 'ask ai summary digest overview business', run: () => onAskAi('Summarize the business') },
     { id: 'ai-report', group: 'AI actions', title: 'Generate weekly business report', hint: 'Markdown report from workspace data', keywords: 'generate report weekly summary export download', run: () => onGenerateReport() },

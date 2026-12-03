@@ -22,6 +22,29 @@ export interface RevenuePoint {
   revenue: number
 }
 
+/**
+ * One monthly signup cohort (Phase 4, demo data).
+ *
+ * `retained[i]` is the number of customers from this cohort still
+ * subscribed `i` months after signup, so `retained[0]` always equals
+ * `customers`. Months with no data yet are simply absent from the
+ * array (newer cohorts have shorter histories).
+ */
+export interface Cohort {
+  id: string
+  /** Signup month, e.g. "Jan". */
+  cohort: string
+  customers: number
+  retained: number[]
+}
+
+/** One stage of the signup → trial → paid funnel (Phase 4, demo data). */
+export interface FunnelStage {
+  id: string
+  stage: string
+  count: number
+}
+
 export type ProjectHealth = 'on-track' | 'at-risk' | 'blocked'
 export type ProjectStatus = 'active' | 'paused' | 'completed'
 
@@ -38,4 +61,6 @@ export const aiSuggestions: string[] = [
   'Summarize this week’s churn risk',
   'Draft the Q1 revenue report',
   'Which projects need attention today?',
+  'What is the funnel conversion rate?',
+  'How is retention doing?',
 ]

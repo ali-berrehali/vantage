@@ -8,6 +8,7 @@ import { demoUsers } from '../auth/demoUsers'
 import { DataProvider } from '../data/DataProvider'
 import { ToastProvider } from '../components/ui/Toast'
 import AiWorkspacePage from '../pages/AiWorkspacePage'
+import AnalyticsPage from '../pages/AnalyticsPage'
 import SignInPage from '../pages/SignInPage'
 
 beforeEach(() => {
@@ -47,6 +48,26 @@ describe('axe accessibility baseline', () => {
       </MemoryRouter>,
     )
     await screen.findByText('AI Workspace')
+    const results = await axe(container)
+    expect(results).toHaveNoViolations()
+  })
+
+  it('Analytics page (signed in as admin) has no axe violations', async () => {
+    sessionStorage.setItem('vantage-demo-user', JSON.stringify(demoUsers[0]))
+    const { container } = render(
+      <MemoryRouter initialEntries={['/analytics']}>
+        <AuthProvider>
+          <DataProvider>
+            <ToastProvider>
+              <Routes>
+                <Route path="/analytics" element={<AnalyticsPage />} />
+              </Routes>
+            </ToastProvider>
+          </DataProvider>
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+    await screen.findByText('Cohort retention')
     const results = await axe(container)
     expect(results).toHaveNoViolations()
   })

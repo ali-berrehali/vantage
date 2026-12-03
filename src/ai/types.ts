@@ -7,12 +7,12 @@
  * replacement behind an environment key.
  */
 
-import type { Kpi, Project, RevenuePoint } from '../data/demo'
+import type { Cohort, FunnelStage, Kpi, Project, RevenuePoint } from '../data/demo'
 
 /** One workspace record an answer is grounded in. */
 export interface AiCitation {
   id: string
-  kind: 'kpi' | 'revenue' | 'project'
+  kind: 'kpi' | 'revenue' | 'project' | 'cohort' | 'funnel'
   /** Short label shown with the answer, e.g. a project name. */
   label: string
   /** The exact figure or fact the answer uses. */
@@ -44,6 +44,10 @@ export interface WorkspaceSnapshot {
   kpis: Kpi[]
   revenue: RevenuePoint[]
   projects: Project[]
+  /** Monthly signup cohorts (Phase 4 analytics); absent on old snapshots. */
+  cohorts?: Cohort[]
+  /** Signup → trial → paid funnel stages (Phase 4 analytics). */
+  funnel?: FunnelStage[]
 }
 
 export interface AiProvider {

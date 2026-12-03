@@ -7,7 +7,7 @@
  * backend is configured (Phase 4+).
  */
 
-import type { Kpi, Project, RevenuePoint } from './demo'
+import type { Cohort, FunnelStage, Kpi, Project, RevenuePoint } from './demo'
 
 export interface ListOptions<T> {
   /** Exact-match filters: every provided field must equal the record's value. */
@@ -285,7 +285,33 @@ export interface DemoProviders {
   kpiProvider: DataProvider<Kpi>
   revenueProvider: DataProvider<RevenuePoint>
   projectProvider: DataProvider<Project>
+  cohortProvider: DataProvider<Cohort>
+  funnelProvider: DataProvider<FunnelStage>
 }
+
+/**
+ * Monthly signup cohorts (Phase 4 demo data). Month-1 retention
+ * averages ~98%, i.e. ~2% churn — consistent with the 2.1% monthly
+ * churn KPI. Newer cohorts have shorter retention histories.
+ */
+export const seedCohorts: Cohort[] = [
+  { id: 'c1', cohort: 'Jan', customers: 120, retained: [120, 118, 115, 113, 111, 109] },
+  { id: 'c2', cohort: 'Feb', customers: 140, retained: [140, 137, 134, 132, 130] },
+  { id: 'c3', cohort: 'Mar', customers: 165, retained: [165, 162, 158, 155] },
+  { id: 'c4', cohort: 'Apr', customers: 150, retained: [150, 147, 144] },
+  { id: 'c5', cohort: 'May', customers: 180, retained: [180, 176] },
+  { id: 'c6', cohort: 'Jun', customers: 210, retained: [210] },
+]
+
+/**
+ * Signup → trial → paid funnel (Phase 4 demo data). The final stage,
+ * 1,284 paying customers, matches the "Active workspaces" KPI exactly.
+ */
+export const seedFunnel: FunnelStage[] = [
+  { id: 'f1', stage: 'Signed up', count: 4820 },
+  { id: 'f2', stage: 'Started trial', count: 2940 },
+  { id: 'f3', stage: 'Paid', count: 1284 },
+]
 
 /** Fresh demo providers, each seeded with the demo dataset. */
 export function createDemoProviders(): DemoProviders {
@@ -293,5 +319,7 @@ export function createDemoProviders(): DemoProviders {
     kpiProvider: new InMemoryDataProvider<Kpi>(seedKpis),
     revenueProvider: new InMemoryDataProvider<RevenuePoint>(seedRevenueSeries),
     projectProvider: new InMemoryDataProvider<Project>(seedProjects),
+    cohortProvider: new InMemoryDataProvider<Cohort>(seedCohorts),
+    funnelProvider: new InMemoryDataProvider<FunnelStage>(seedFunnel),
   }
 }

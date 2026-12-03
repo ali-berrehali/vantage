@@ -11,6 +11,7 @@ import { ToastProvider } from '../components/ui/Toast'
 import AiWorkspacePage from '../pages/AiWorkspacePage'
 import AnalyticsPage from '../pages/AnalyticsPage'
 import ProjectsPage from '../pages/ProjectsPage'
+import SettingsPage from '../pages/SettingsPage'
 import SignInPage from '../pages/SignInPage'
 import TeamPage from '../pages/TeamPage'
 
@@ -162,6 +163,36 @@ describe('axe accessibility baseline', () => {
     expect(screen.getByLabelText('Change role for Sara Moreau')).toBeDisabled()
     const results = await axe(container)
     expect(results).toHaveNoViolations()
+  })
+
+  it('Settings page (signed in as admin) has no axe violations', async () => {
+    sessionStorage.setItem('vantage-demo-user', JSON.stringify(demoUsers[0]))
+    const { container } = render(
+      <MemoryRouter initialEntries={['/settings']}>
+        <AuthProvider>
+          <DataProvider>
+            <ToastProvider>
+              <Routes>
+                <Route path="/settings" element={<SettingsPage />} />
+              </Routes>
+            </ToastProvider>
+          </DataProvider>
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+    await screen.findByRole('heading', { name: 'Settings' })
+    const results = await axe(container)
+    expect(results).toHaveNoViolations()
+  })
+
+  it('Settings page (signed in as viewer) shows the guard denial with no axe violations', async () => {
+    sessionStorage.setItem('vantage-demo-user', JSON.stringify(demoUsers[2]))
+    window.history.pushState(null, '', '/settings')
+    const { container } = render(<App />)
+    await screen.findByRole('heading', { name: 'Access denied' })
+    const results = await axe(container)
+    expect(results).toHaveNoViolations()
+    window.history.pushState(null, '', '/')
   })
 
   it('Command palette (opened with Ctrl+K) has no axe violations', async () => {

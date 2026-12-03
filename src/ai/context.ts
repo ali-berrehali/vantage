@@ -10,7 +10,7 @@ import type { WorkspaceSnapshot } from './types'
 export async function loadWorkspaceSnapshot(
   providers: DemoProviders,
 ): Promise<WorkspaceSnapshot> {
-  const [kpiResult, revenueResult, projectResult, cohortResult, funnelResult, workItemResult, cycleResult, memberResult, inviteResult] =
+  const [kpiResult, revenueResult, projectResult, cohortResult, funnelResult, workItemResult, cycleResult, memberResult, inviteResult, settingsResult, subscriptionResult] =
     await Promise.all([
       providers.kpiProvider.list(),
       providers.revenueProvider.list(),
@@ -21,6 +21,8 @@ export async function loadWorkspaceSnapshot(
       providers.cycleProvider.list(),
       providers.memberProvider.list(),
       providers.inviteProvider.list(),
+      providers.settingsProvider.list(),
+      providers.subscriptionProvider.list(),
     ])
   return {
     kpis: kpiResult.items,
@@ -32,5 +34,7 @@ export async function loadWorkspaceSnapshot(
     cycles: cycleResult.items,
     members: memberResult.items,
     invites: inviteResult.items,
+    settings: settingsResult.items[0],
+    subscription: subscriptionResult.items[0],
   }
 }

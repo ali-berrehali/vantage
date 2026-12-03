@@ -499,5 +499,24 @@
       "target": "omar@vantage.demo",
       "timestamp": "2026-12-02T15:44:00Z"
     }
+  ],
+  "workspace_settings": [
+    {
+      "id": "ws1",
+      "workspace_name": "Northwind",
+      "default_currency": "USD",
+      "timezone": "America/New_York"
+    }
+  ],
+  "subscription": [
+    {
+      "id": "sub1",
+      "plan_name": "Growth",
+      "price_monthly": 49,
+      "seats_included": 10,
+      "workspaces_included": 3,
+      "renewal_date": "2027-01-15",
+      "status": "active"
+    }
   ]
 }

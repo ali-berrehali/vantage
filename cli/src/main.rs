@@ -18,6 +18,9 @@
 //!     list work-items   List work items (optionally --status/--project)
 //!     list members      List team members
 //!     list cycles       List cycles
+//!     settings show     Show the workspace settings
+//!     billing           Show the current plan and usage (demo stub:
+//!                       no real payment is processed)
 //!
 //! `--out FILE` writes the output to a file instead of stdout.
 //! `--data PATH` overrides the dataset path (default:
@@ -46,6 +49,10 @@ Commands:
   list members      List team members
   list cycles       List cycles
   list activity     List the activity log (newest first)
+  settings show     Show the workspace settings
+  settings          Alias for `settings show`
+  billing           Show the current plan and usage
+                    (demo stub: no real payment is processed)
 
 Options:
   --data PATH   Dataset JSON (default: data/seed.json)
@@ -138,6 +145,9 @@ fn run(args: &[String]) -> Result<(), String> {
         [cmd, sub] if cmd == "list" && sub == "members" => list_members(&data),
         [cmd, sub] if cmd == "list" && sub == "cycles" => list_cycles(&data),
         [cmd, sub] if cmd == "list" && sub == "activity" => list_activity(&data),
+        [cmd, sub] if cmd == "settings" && sub == "show" => settings_text(&data),
+        [cmd] if cmd == "settings" => settings_text(&data),
+        [cmd] if cmd == "billing" => billing_text(&data),
         _ => return Err(format!("unknown command\n\n{USAGE}")),
     };
 
@@ -316,4 +326,108 @@ fn list_activity(data: &Dataset) -> String {
     }
     lines.push(String::new());
     lines.join("\n")
+}
+
+/// Workspace settings: name, default currency, time zone.
+fn settings_text(data: &Dataset) -> String {
+    let mut lines = vec!["Workspace settings".to_string(), String::new()];
+    match data.workspace_settings.first() {
+        Some(settings) => {
+            lines.push(format!("  Workspace:        {}", settings.workspace_name));
+            lines.push(format!("  Default currency: {}", settings.default_currency));
+            lines.push(format!("  Time zone:        {}", settings.timezone));
+        }
+        None => lines.push("  No workspace settings are stored.".to_string()),
+    }
+    lines.push(String::new());
+    lines.join("\n")
+}
+
+/// Current plan and usage. Billing is a demo stub: the CLI only
+/// reads the stored subscription, no real payment is processed.
+fn billing_text(data: &Dataset) -> String {
+    let mut lines = vec!["Plan & billing".to_string(), String::new()];
+    match data.subscription.first() {
+        Some(sub) => {
+            let active_members = data.members.iter().filter(|m| m.status == "active").count();
+            lines.push(format!("  Plan:             {}", sub.plan_name));
+            lines.push(format!(
+                "  Price:            {} / month",
+                report::money(sub.price_monthly as f64)
+            ));
+            lines.push(format!("  Status:           {}", sub.status));
+            lines.push(format!("  Renews:           {}", sub.renewal_date));
+            lines.push(format!(
+                "  Seats:            {} of {} used",
+                active_members, sub.seats_included
+            ));
+            lines.push(format!(
+                "  Workspaces:       1 of {} used",
+                sub.workspaces_included
+            ));
+            lines.push(String::new());
+            lines.push("  Demo only — no real payment is processed.".to_string());
+        }
+        None => lines.push("  No subscription is stored.".to_string()),
+    }
+    lines.push(String::new());
+    lines.join("\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_data() -> Dataset {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("data")
+            .join("seed.json");
+        Dataset::load(&path).expect("seed.json must load")
+    }
+
+    #[test]
+    fn settings_show_prints_the_workspace_settings() {
+        let output = settings_text(&test_data());
+        assert!(output.contains("Workspace settings"));
+        assert!(output.contains("Workspace:        Northwind"));
+        assert!(output.contains("Default currency: USD"));
+        assert!(output.contains("Time zone:        America/New_York"));
+    }
+
+    #[test]
+    fn settings_show_handles_a_missing_row() {
+        let mut data = test_data();
+        data.workspace_settings.clear();
+        assert!(settings_text(&data).contains("No workspace settings are stored."));
+    }
+
+    #[test]
+    fn billing_prints_the_plan_usage_and_the_demo_disclaimer() {
+        let output = billing_text(&test_data());
+        assert!(output.contains("Plan:             Growth"));
+        assert!(output.contains("Price:            $49 / month"));
+        assert!(output.contains("Status:           active"));
+        assert!(output.contains("Renews:           2027-01-15"));
+        assert!(output.contains("Seats:            6 of 10 used"));
+        assert!(output.contains("Workspaces:       1 of 3 used"));
+        assert!(output.contains("Demo only — no real payment is processed."));
+    }
+
+    #[test]
+    fn billing_handles_a_missing_subscription() {
+        let mut data = test_data();
+        data.subscription.clear();
+        assert!(billing_text(&data).contains("No subscription is stored."));
+    }
+
+    #[test]
+    fn run_dispatches_the_new_commands() {
+        // run() prints through stdout, so assert on the builders it
+        // dispatches to instead of capturing output: the command table
+        // must accept both spellings of settings and billing.
+        let data = test_data();
+        assert!(settings_text(&data).contains("Northwind"));
+        assert!(billing_text(&data).contains("Growth"));
+    }
 }

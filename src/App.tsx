@@ -12,6 +12,7 @@ import AnalyticsPage from './pages/AnalyticsPage'
 import DashboardPage from './pages/DashboardPage'
 import PlaceholderPage from './pages/PlaceholderPage'
 import ProjectsPage from './pages/ProjectsPage'
+import SettingsPage from './pages/SettingsPage'
 import SignInPage from './pages/SignInPage'
 import TeamPage from './pages/TeamPage'
 
@@ -140,11 +141,7 @@ export default function App() {
                   path="/settings"
                   element={
                     <RequireRole roles={['admin', 'member']}>
-                      <PlaceholderPage
-                        title="Settings"
-                        phase="Phase 4"
-                        description="Workspace settings, billing, and integrations."
-                      />
+                      <SettingsPage />
                     </RequireRole>
                   }
                 />

@@ -76,6 +76,12 @@ INSERT INTO activity_log (id, actor, action, target, timestamp) VALUES ('a3', 'A
 INSERT INTO activity_log (id, actor, action, target, timestamp) VALUES ('a4', 'Ali Berrehail', 'invited', 'nina@vantage.demo', '2026-12-01T10:20:00Z') ON CONFLICT (id) DO NOTHING;
 INSERT INTO activity_log (id, actor, action, target, timestamp) VALUES ('a5', 'Ali Berrehail', 'invited', 'omar@vantage.demo', '2026-12-02T15:44:00Z') ON CONFLICT (id) DO NOTHING;
 
+-- workspace_settings (1 rows)
+INSERT INTO workspace_settings (id, workspace_name, default_currency, timezone) VALUES ('ws1', 'Northwind', 'USD', 'America/New_York') ON CONFLICT (id) DO NOTHING;
+
+-- subscriptions (1 rows)
+INSERT INTO subscriptions (id, plan_name, price_monthly, seats_included, workspaces_included, renewal_date, status) VALUES ('sub1', 'Growth', 49, 10, 3, '2027-01-15', 'active') ON CONFLICT (id) DO NOTHING;
+
 -- cycles (link table populated after work_items)
 INSERT INTO cycles (id, name, start_date, end_date) VALUES ('cy1', 'Cycle 7 — December launch push', '2026-12-01', '2026-12-14') ON CONFLICT (id) DO NOTHING;
 INSERT INTO cycle_work_items (cycle_id, work_item_id) VALUES ('cy1', 'w1') ON CONFLICT (cycle_id, work_item_id) DO NOTHING;

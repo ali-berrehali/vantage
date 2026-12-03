@@ -10,8 +10,9 @@ Outputs
 ``data/seed.json``
     One JSON document with every collection (KPIs, revenue series,
     projects, cohorts, funnel, work items, cycles, members, invites,
-    activity log). Read by the Go API server (``server/``) and the Rust
-    CLI (``cli/``) as their data source.
+    activity log, workspace settings, subscription). Read by the Go
+    API server (``server/``) and the Rust CLI (``cli/``) as their data
+    source.
 ``db/seed.sql``
     ``INSERT`` statements for the PostgreSQL schema in
     ``db/schema.sql``. Load ``schema.sql`` first, then this file, to
@@ -282,6 +283,61 @@ ACTIVITY_LOG: list[ActivityLogEntry] = [
 ]
 
 
+@dataclass
+class WorkspaceSettings:
+    id: str
+    workspace_name: str
+    default_currency: str  # ISO 4217, one of SUPPORTED_CURRENCIES
+    timezone: str  # IANA id, one of SUPPORTED_TIMEZONES
+
+
+SUPPORTED_CURRENCIES = ("USD", "EUR", "GBP")
+SUPPORTED_TIMEZONES = (
+    "UTC",
+    "America/New_York",
+    "America/Los_Angeles",
+    "Europe/London",
+    "Europe/Paris",
+    "Asia/Tokyo",
+    "Australia/Sydney",
+)
+
+# One row: the demo workspace belongs to Northwind, the customer
+# behind the first demo project.
+WORKSPACE_SETTINGS: list[WorkspaceSettings] = [
+    WorkspaceSettings("ws1", "Northwind", "USD", "America/New_York"),
+]
+
+
+@dataclass
+class Subscription:
+    id: str
+    plan_name: str  # one of PLANS
+    price_monthly: int  # whole dollars per month
+    seats_included: int
+    workspaces_included: int
+    renewal_date: str  # ISO date YYYY-MM-DD, in the future
+    status: str  # active | past_due | cancelled | trialing
+
+
+# The plan catalogue (mirrors src/settings/settings.ts). Growth is
+# the seeded plan: its 10 seats cover the 6 active members and its
+# 3 workspaces cover the single demo workspace.
+PLANS: dict[str, tuple[int, int, int]] = {
+    # name: (price_monthly, seats_included, workspaces_included)
+    "Starter": (19, 3, 1),
+    "Growth": (49, 10, 3),
+    "Scale": (99, 25, 10),
+}
+
+# Billing is a stub: no real payment is processed and no card is
+# stored. The renewal date is in the future relative to the December
+# 2026 demo data.
+SUBSCRIPTIONS: list[Subscription] = [
+    Subscription("sub1", "Growth", 49, 10, 3, "2027-01-15", "active"),
+]
+
+
 # ---------------------------------------------------------------------------
 # Serialisation
 # ---------------------------------------------------------------------------
@@ -299,6 +355,8 @@ def build_dataset() -> dict:
         "members": [asdict(m) for m in MEMBERS],
         "invites": [asdict(i) for i in INVITES],
         "activity_log": [asdict(a) for a in ACTIVITY_LOG],
+        "workspace_settings": [asdict(s) for s in WORKSPACE_SETTINGS],
+        "subscription": [asdict(s) for s in SUBSCRIPTIONS],
     }
 
 
@@ -352,6 +410,12 @@ def build_seed_sql() -> str:
          [asdict(i) for i in INVITES]),
         ("activity_log", ["id", "actor", "action", "target", "timestamp"],
          [asdict(a) for a in ACTIVITY_LOG]),
+        ("workspace_settings", ["id", "workspace_name", "default_currency", "timezone"],
+         [asdict(s) for s in WORKSPACE_SETTINGS]),
+        ("subscriptions",
+         ["id", "plan_name", "price_monthly", "seats_included",
+          "workspaces_included", "renewal_date", "status"],
+         [asdict(s) for s in SUBSCRIPTIONS]),
     ]
     for table, columns, rows in tables:
         lines.append(f"-- {table} ({len(rows)} rows)")
@@ -434,6 +498,51 @@ def check_consistency() -> list[str]:
             problems.append(f"cohort {cohort.id} retained[0] != customers")
         if any(r > cohort.customers for r in cohort.retained):
             problems.append(f"cohort {cohort.id} has retained > customers")
+
+    for settings in WORKSPACE_SETTINGS:
+        name = settings.workspace_name.strip()
+        if not name:
+            problems.append(f"workspace settings {settings.id} has a blank name")
+        if len(name) > 80:
+            problems.append(f"workspace settings {settings.id} name is over 80 characters")
+        if settings.default_currency not in SUPPORTED_CURRENCIES:
+            problems.append(
+                f"workspace settings {settings.id} currency "
+                f"{settings.default_currency} is not supported"
+            )
+        if settings.timezone not in SUPPORTED_TIMEZONES:
+            problems.append(
+                f"workspace settings {settings.id} time zone "
+                f"{settings.timezone} is not supported"
+            )
+
+    active_members = sum(1 for m in MEMBERS if m.status == "active")
+    for sub in SUBSCRIPTIONS:
+        plan = PLANS.get(sub.plan_name)
+        if plan is None:
+            problems.append(f"subscription {sub.id} plan {sub.plan_name} is unknown")
+            continue
+        price, seats, workspaces = plan
+        if (sub.price_monthly, sub.seats_included, sub.workspaces_included) != plan:
+            problems.append(
+                f"subscription {sub.id} does not match the {sub.plan_name} plan "
+                f"(${price}/mo, {seats} seats, {workspaces} workspaces)"
+            )
+        if sub.price_monthly < 0:
+            problems.append(f"subscription {sub.id} has a negative price")
+        if sub.seats_included < active_members:
+            problems.append(
+                f"subscription {sub.id} covers {sub.seats_included} seats "
+                f"but {active_members} members are active"
+            )
+        # The demo data is set in December 2026; the renewal must be
+        # in the future relative to it.
+        if sub.renewal_date <= "2026-12-31":
+            problems.append(
+                f"subscription {sub.id} renewal {sub.renewal_date} is not in the future"
+            )
+        if sub.status not in ("active", "past_due", "cancelled", "trialing"):
+            problems.append(f"subscription {sub.id} status {sub.status} is unknown")
 
     return problems
 

@@ -122,6 +122,25 @@ export function buildWeeklyReport(snapshot: WorkspaceSnapshot): GeneratedReport 
         ]
       : ['- No members are stored in this workspace.']),
     '',
+    '## Plan & billing',
+    '',
+    ...(snapshot.subscription
+      ? [
+          `- Plan: ${snapshot.subscription.planName} at $${snapshot.subscription.priceMonthly} per month, ` +
+            `status ${snapshot.subscription.status}, renewing ${snapshot.subscription.renewalDate}.`,
+          `- Seats: ${(snapshot.members ?? []).filter((m) => m.status === 'active').length} active members ` +
+            `of ${snapshot.subscription.seatsIncluded} included; workspaces: 1 of ` +
+            `${snapshot.subscription.workspacesIncluded} included.`,
+          '- Billing is a demo only — no real payment is processed.',
+        ]
+      : ['- No subscription is stored in this workspace.']),
+    ...(snapshot.settings
+      ? [
+          `- Workspace: ${snapshot.settings.workspaceName} (default currency ` +
+            `${snapshot.settings.defaultCurrency}, time zone ${snapshot.settings.timezone}).`,
+        ]
+      : []),
+    '',
     '## What needs attention today',
     '',
     ...(insights.length > 0

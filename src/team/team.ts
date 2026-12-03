@@ -30,9 +30,11 @@ export interface PermissionRow {
 /**
  * Which roles can do what. Every row is grounded in a real guard:
  * viewing pages is RequireAuth only, Settings is RequireRole
- * ['admin', 'member'] in `src/App.tsx`, and changing roles / inviting
- * are admin-only controls on the Team page. Kanban moves have no role
- * check anywhere in the app, so every signed-in role can do them.
+ * ['admin', 'member'] in `src/App.tsx`, changing the billing plan is
+ * an admin-only control on the Settings page, and changing roles /
+ * inviting are admin-only controls on the Team page. Kanban moves
+ * have no role check anywhere in the app, so every signed-in role
+ * can do them.
  */
 export const ROLE_PERMISSIONS: PermissionRow[] = [
   {
@@ -69,6 +71,13 @@ export const ROLE_PERMISSIONS: PermissionRow[] = [
     member: true,
     viewer: false,
     enforcedBy: "RequireRole ['admin', 'member'] on /settings (src/App.tsx)",
+  },
+  {
+    capability: 'Change the billing plan',
+    admin: true,
+    member: false,
+    viewer: false,
+    enforcedBy: 'Admin-only plan buttons on the Settings page (src/pages/SettingsPage.tsx)',
   },
   {
     capability: 'Change a member’s role',

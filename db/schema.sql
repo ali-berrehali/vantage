@@ -47,6 +47,7 @@ CREATE TYPE work_item_priority AS ENUM ('low', 'medium', 'high');
 CREATE TYPE member_role AS ENUM ('admin', 'member', 'viewer');
 CREATE TYPE member_status AS ENUM ('active', 'invited');
 CREATE TYPE invite_status AS ENUM ('pending', 'accepted');
+CREATE TYPE subscription_status AS ENUM ('active', 'past_due', 'cancelled', 'trialing');
 
 -- ---------------------------------------------------------------------------
 -- Dashboard: KPIs and revenue series
@@ -165,6 +166,39 @@ CREATE TABLE activity_log (
     action    text NOT NULL,  -- verb phrase, e.g. 'invited'
     target    text NOT NULL,  -- person or email the action targeted
     timestamp timestamptz NOT NULL
+);
+
+-- ---------------------------------------------------------------------------
+-- Settings & billing: workspace settings and the subscription
+-- ---------------------------------------------------------------------------
+
+-- One row per workspace; the demo has exactly one (Northwind). The
+-- currency and time-zone lists mirror SUPPORTED_CURRENCIES and
+-- SUPPORTED_TIMEZONES in src/settings/settings.ts, and the name
+-- length mirrors the 80-character form validation there.
+CREATE TABLE workspace_settings (
+    id               text PRIMARY KEY,
+    workspace_name   text NOT NULL
+        CHECK (char_length(workspace_name) >= 1 AND char_length(workspace_name) <= 80),
+    default_currency text NOT NULL CHECK (default_currency IN ('USD', 'EUR', 'GBP')),
+    timezone         text NOT NULL CHECK (timezone IN (
+        'UTC', 'America/New_York', 'America/Los_Angeles', 'Europe/London',
+        'Europe/Paris', 'Asia/Tokyo', 'Australia/Sydney'
+    ))
+);
+
+-- The workspace subscription. Billing is a stub: no real payment is
+-- processed and no card is stored, so there is no payment-method
+-- table. price_monthly is whole dollars per month; the renewal date
+-- is in the future relative to the December 2026 demo data.
+CREATE TABLE subscriptions (
+    id                  text PRIMARY KEY,
+    plan_name           text NOT NULL CHECK (plan_name IN ('Starter', 'Growth', 'Scale')),
+    price_monthly       integer NOT NULL CHECK (price_monthly >= 0),
+    seats_included      integer NOT NULL CHECK (seats_included > 0),
+    workspaces_included integer NOT NULL CHECK (workspaces_included > 0),
+    renewal_date        date NOT NULL,
+    status              subscription_status NOT NULL
 );
 
 -- ---------------------------------------------------------------------------

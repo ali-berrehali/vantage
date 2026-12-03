@@ -23,6 +23,8 @@ func newTestServer(t *testing.T) *http.ServeMux {
 	mux.HandleFunc("/api/members", listHandler(store.Members))
 	mux.HandleFunc("/api/invites", listHandler(store.Invites))
 	mux.HandleFunc("/api/activity-log", listHandler(store.ActivityLog))
+	mux.HandleFunc("/api/settings", listHandler(store.WorkspaceSettings))
+	mux.HandleFunc("/api/billing", listHandler(store.Subscription))
 	mux.HandleFunc("/api/analytics", handleAnalytics(store))
 	return mux
 }
@@ -62,6 +64,8 @@ func TestListEndpointsReturnFullCollections(t *testing.T) {
 		"/api/members":      7,
 		"/api/invites":      3,
 		"/api/activity-log": 5,
+		"/api/settings":     1,
+		"/api/billing":      1,
 	}
 	for path, wantTotal := range cases {
 		rec := get(t, mux, path)
@@ -155,6 +159,85 @@ func TestMethodNotAllowed(t *testing.T) {
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Errorf("POST status = %d, want 405", rec.Code)
+	}
+}
+
+func TestSettingsAndBillingEndpoints(t *testing.T) {
+	mux := newTestServer(t)
+
+	rec := get(t, mux, "/api/settings")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("settings status = %d, want 200", rec.Code)
+	}
+	var settingsBody struct {
+		Items []WorkspaceSettings `json:"items"`
+		Total int                 `json:"total"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &settingsBody); err != nil {
+		t.Fatalf("settings body is not JSON: %v", err)
+	}
+	if settingsBody.Total != 1 {
+		t.Fatalf("settings total = %d, want 1", settingsBody.Total)
+	}
+	settings := settingsBody.Items[0]
+	if settings.WorkspaceName != "Northwind" || settings.DefaultCurrency != "USD" ||
+		settings.Timezone != "America/New_York" {
+		t.Errorf("settings = %+v, want Northwind / USD / America/New_York", settings)
+	}
+
+	rec = get(t, mux, "/api/billing")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("billing status = %d, want 200", rec.Code)
+	}
+	var billingBody struct {
+		Items []Subscription `json:"items"`
+		Total int            `json:"total"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &billingBody); err != nil {
+		t.Fatalf("billing body is not JSON: %v", err)
+	}
+	if billingBody.Total != 1 {
+		t.Fatalf("billing total = %d, want 1", billingBody.Total)
+	}
+	sub := billingBody.Items[0]
+	if sub.PlanName != "Growth" || sub.PriceMonthly != 49 ||
+		sub.SeatsIncluded != 10 || sub.WorkspacesIncluded != 3 ||
+		sub.RenewalDate != "2027-01-15" || sub.Status != "active" {
+		t.Errorf("subscription = %+v, want Growth $49 10 seats 3 workspaces 2027-01-15 active", sub)
+	}
+}
+
+func TestDatasetValidationRejectsBadBilling(t *testing.T) {
+	data := testDataset(t)
+
+	badPlan := *data
+	badPlan.Subscription = []Subscription{{
+		ID: "sub1", PlanName: "Enterprise", PriceMonthly: 49,
+		SeatsIncluded: 10, WorkspacesIncluded: 3,
+		RenewalDate: "2027-01-15", Status: "active",
+	}}
+	if err := badPlan.validate(); err == nil {
+		t.Error("validate accepted an unknown plan")
+	}
+
+	badRenewal := *data
+	badRenewal.Subscription = []Subscription{{
+		ID: "sub1", PlanName: "Growth", PriceMonthly: 49,
+		SeatsIncluded: 10, WorkspacesIncluded: 3,
+		RenewalDate: "2026-06-15", Status: "active",
+	}}
+	if err := badRenewal.validate(); err == nil {
+		t.Error("validate accepted a renewal date in the past")
+	}
+
+	tooFewSeats := *data
+	tooFewSeats.Subscription = []Subscription{{
+		ID: "sub1", PlanName: "Growth", PriceMonthly: 49,
+		SeatsIncluded: 3, WorkspacesIncluded: 3,
+		RenewalDate: "2027-01-15", Status: "active",
+	}}
+	if err := tooFewSeats.validate(); err == nil {
+		t.Error("validate accepted a plan whose seats do not match the catalogue")
 	}
 }
 

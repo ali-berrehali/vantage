@@ -123,6 +123,29 @@ pub struct ActivityLogEntry {
     pub timestamp: String,
 }
 
+/// Workspace settings (one row per workspace).
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+pub struct WorkspaceSettings {
+    pub id: String,
+    pub workspace_name: String,
+    pub default_currency: String,
+    pub timezone: String,
+}
+
+/// The workspace subscription. Billing is a stub: no real payment
+/// is processed and no card is stored.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+pub struct Subscription {
+    pub id: String,
+    pub plan_name: String,
+    pub price_monthly: i64,
+    pub seats_included: u32,
+    pub workspaces_included: u32,
+    pub renewal_date: String,
+    /// active | past_due | cancelled | trialing
+    pub status: String,
+}
+
 /// The whole seed document from `data/seed.json`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Dataset {
@@ -146,6 +169,10 @@ pub struct Dataset {
     pub invites: Vec<Invite>,
     #[serde(default)]
     pub activity_log: Vec<ActivityLogEntry>,
+    #[serde(default)]
+    pub workspace_settings: Vec<WorkspaceSettings>,
+    #[serde(default)]
+    pub subscription: Vec<Subscription>,
 }
 
 impl Dataset {
@@ -199,6 +226,94 @@ impl Dataset {
                 }
             }
         }
+        self.validate_settings()
+    }
+
+    /// Settings & billing invariants (mirrors `scripts/seed.py`):
+    /// the workspace name is 1-80 characters, the currency and time
+    /// zone are supported, the subscription's plan exists in the
+    /// catalogue with matching price and limits, its seats cover the
+    /// active members, and its renewal date is in the future relative
+    /// to the December 2026 demo data.
+    fn validate_settings(&self) -> Result<(), String> {
+        for settings in &self.workspace_settings {
+            let name = settings.workspace_name.trim();
+            if name.is_empty() {
+                return Err(format!(
+                    "workspace settings {} has a blank name",
+                    settings.id
+                ));
+            }
+            if name.chars().count() > 80 {
+                return Err(format!(
+                    "workspace settings {} name is over 80 characters",
+                    settings.id
+                ));
+            }
+            if !["USD", "EUR", "GBP"].contains(&settings.default_currency.as_str()) {
+                return Err(format!(
+                    "workspace settings {} currency {:?} is not supported",
+                    settings.id, settings.default_currency
+                ));
+            }
+            if ![
+                "UTC",
+                "America/New_York",
+                "America/Los_Angeles",
+                "Europe/London",
+                "Europe/Paris",
+                "Asia/Tokyo",
+                "Australia/Sydney",
+            ]
+            .contains(&settings.timezone.as_str())
+            {
+                return Err(format!(
+                    "workspace settings {} time zone {:?} is not supported",
+                    settings.id, settings.timezone
+                ));
+            }
+        }
+        let active_members = self.members.iter().filter(|m| m.status == "active").count() as u32;
+        for sub in &self.subscription {
+            let (price, seats, workspaces) = match sub.plan_name.as_str() {
+                "Starter" => (19, 3, 1),
+                "Growth" => (49, 10, 3),
+                "Scale" => (99, 25, 10),
+                other => {
+                    return Err(format!("subscription {} plan {other:?} is unknown", sub.id));
+                }
+            };
+            if sub.price_monthly != price
+                || sub.seats_included != seats
+                || sub.workspaces_included != workspaces
+            {
+                return Err(format!(
+                    "subscription {} does not match the {} plan (${}/mo, {} seats, {} workspaces)",
+                    sub.id, sub.plan_name, price, seats, workspaces
+                ));
+            }
+            if sub.price_monthly < 0 {
+                return Err(format!("subscription {} has a negative price", sub.id));
+            }
+            if sub.seats_included < active_members {
+                return Err(format!(
+                    "subscription {} covers {} seats but {} members are active",
+                    sub.id, sub.seats_included, active_members
+                ));
+            }
+            if sub.renewal_date.as_str() <= "2026-12-31" {
+                return Err(format!(
+                    "subscription {} renewal {} is not in the future",
+                    sub.id, sub.renewal_date
+                ));
+            }
+            if !["active", "past_due", "cancelled", "trialing"].contains(&sub.status.as_str()) {
+                return Err(format!(
+                    "subscription {} status {:?} is unknown",
+                    sub.id, sub.status
+                ));
+            }
+        }
         Ok(())
     }
 }
@@ -227,6 +342,10 @@ mod tests {
         assert_eq!(data.members.len(), 7);
         assert_eq!(data.invites.len(), 3);
         assert_eq!(data.activity_log.len(), 5);
+        assert_eq!(data.workspace_settings.len(), 1);
+        assert_eq!(data.subscription.len(), 1);
+        assert_eq!(data.workspace_settings[0].workspace_name, "Northwind");
+        assert_eq!(data.subscription[0].plan_name, "Growth");
     }
 
     #[test]

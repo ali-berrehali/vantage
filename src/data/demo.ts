@@ -133,6 +133,40 @@ export interface ActivityLogEntry {
   timestamp: string
 }
 
+/**
+ * Workspace settings (Phase 4, settings & billing). One row per
+ * workspace; the demo workspace is the only row. `defaultCurrency`
+ * is an ISO 4217 code from `SUPPORTED_CURRENCIES` and `timezone` is
+ * an IANA id from `SUPPORTED_TIMEZONES` (see `src/settings/`).
+ */
+export interface WorkspaceSettings {
+  id: string
+  workspaceName: string
+  defaultCurrency: string
+  timezone: string
+}
+
+/** Billing status of a subscription (Phase 4, settings & billing). */
+export type SubscriptionStatus = 'active' | 'past_due' | 'cancelled' | 'trialing'
+
+/**
+ * The workspace's subscription (Phase 4, settings & billing). The
+ * demo subscription is a stub: no real payment is ever processed and
+ * no card is stored. `priceMonthly` is whole dollars per month;
+ * `renewalDate` is an ISO date (YYYY-MM-DD). `seatsIncluded` is the
+ * number of active members the plan covers and `workspacesIncluded`
+ * is the number of workspaces the plan covers.
+ */
+export interface Subscription {
+  id: string
+  planName: string
+  priceMonthly: number
+  seatsIncluded: number
+  workspacesIncluded: number
+  renewalDate: string
+  status: SubscriptionStatus
+}
+
 export const aiSuggestions: string[] = [
   'Summarize this week’s churn risk',
   'Draft the Q1 revenue report',
@@ -142,4 +176,6 @@ export const aiSuggestions: string[] = [
   'How many work items are in progress?',
   'Who are the admins?',
   'How many team members are there?',
+  'What plan are we on?',
+  'When does our plan renew?',
 ]

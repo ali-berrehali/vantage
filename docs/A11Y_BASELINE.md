@@ -1,4 +1,4 @@
-# Accessibility baseline — Phase 2 + Phase 3 + Phase 4 (Analytics + Projects + Team)
+# Accessibility baseline — Phase 2 + Phase 3 + Phase 4 (Analytics + Projects + Team + Settings)
 
 Audit date: 3 December 2026. Tool: axe-core 4.14 via vitest-axe 0.1.0,
 run in Vitest (jsdom) — see `src/test/a11y.test.tsx`. Token contrast is
@@ -17,8 +17,21 @@ asserted separately in `src/test/tokens.test.ts` (see below).
 | Projects cycles, list, and modules tabs (`/projects`, signed in as admin) | **0 violations** (Phase 4) |
 | Team (`/team`, signed in as admin) | **0 violations** (Phase 4) |
 | Team (`/team`, signed in as viewer — role controls disabled) | **0 violations** (Phase 4) |
+| Settings (`/settings`, signed in as admin) | **0 violations** (Phase 4) |
+| Settings (`/settings`, signed in as viewer — RequireRole access-denied notice) | **0 violations** (Phase 4) |
 
 ## Violations found and fixed
+
+### Phase 4 (Settings)
+
+No violations found on the Settings page on the first run — as admin
+and on the viewer denial. The page was built with the same patterns
+that passed in earlier phases: labelled native `<input>`/`<select>`
+controls with inline errors announced via `role="alert"`, usage
+meters as `role="progressbar"` with text values (never bar-only),
+plan changes as native `<button>`s (disabled for members, which axe
+accepts), and `role="status"` live regions for save and plan-change
+feedback.
 
 ### Phase 4 (Team)
 

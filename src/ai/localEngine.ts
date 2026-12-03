@@ -8,7 +8,8 @@
  */
 
 import { averageRetention, computeCohortRetention, computeFunnelRates } from '../analytics/analytics'
-import type { Cohort, Cycle, FunnelStage, Invite, Kpi, Member, Project, RevenuePoint, WorkItem } from '../data/demo'
+import type { Cohort, Cycle, FunnelStage, Invite, Kpi, Member, Project, RevenuePoint, Subscription, WorkItem, WorkspaceSettings } from '../data/demo'
+import { computePlanUsage } from '../settings'
 import type { AiAnswer, AiCitation, AiProvider, WorkspaceSnapshot } from './types'
 
 const money = (n: number) => `$${n.toLocaleString('en-US')}`
@@ -108,6 +109,29 @@ function inviteCitation(invite: Invite): AiCitation {
   }
 }
 
+function settingsCitation(settings: WorkspaceSettings): AiCitation {
+  return {
+    id: settings.id,
+    kind: 'settings',
+    label: 'Workspace settings',
+    detail:
+      `Workspace ${settings.workspaceName}: default currency ${settings.defaultCurrency}, ` +
+      `time zone ${settings.timezone}`,
+  }
+}
+
+function subscriptionCitation(subscription: Subscription): AiCitation {
+  return {
+    id: subscription.id,
+    kind: 'subscription',
+    label: `${subscription.planName} plan`,
+    detail:
+      `${subscription.planName} plan: $${subscription.priceMonthly} per month, ` +
+      `${subscription.status}, renews ${subscription.renewalDate}, ` +
+      `${subscription.seatsIncluded} seats, ${subscription.workspacesIncluded} workspaces`,
+  }
+}
+
 function findKpi(kpis: Kpi[], id: string): Kpi | undefined {
   return kpis.find((kpi) => kpi.id === id)
 }
@@ -120,8 +144,8 @@ function pctChange(first: number, last: number): string {
 export const NO_GROUNDING_TEXT =
   'I do not have workspace data on that, so I cannot answer it with ' +
   'figures. Ask me about revenue, churn, active workspaces, AI tasks, ' +
-  'retention, the signup funnel, project health, work items, cycles, or ' +
-  'team members — those are the records I can cite.'
+  'retention, the signup funnel, project health, work items, cycles, ' +
+  'team members, or the plan and billing — those are the records I can cite.'
 
 function refusal(): AiAnswer {
   return { text: NO_GROUNDING_TEXT, citations: [], grounded: false }
@@ -460,6 +484,54 @@ function teamAnswer(snapshot: WorkspaceSnapshot, q: string): AiAnswer | null {
   }
 }
 
+/**
+ * Answers settings and billing questions from the snapshot only:
+ * the workspace name, currency, time zone, current plan, price,
+ * renewal date, and plan usage. Billing is a demo stub, and the
+ * answer says so when it mentions price or renewal. Returns null
+ * when the question is not about settings or billing.
+ */
+function settingsAnswer(snapshot: WorkspaceSnapshot, q: string): AiAnswer | null {
+  if (
+    !q.includes('plan') &&
+    !q.includes('billing') &&
+    !q.includes('subscription') &&
+    !q.includes('renew') &&
+    !q.includes('workspace name') &&
+    !q.includes('currency') &&
+    !q.includes('time zone') &&
+    !q.includes('timezone') &&
+    !q.includes('settings')
+  ) {
+    return null
+  }
+  const settings = snapshot.settings
+  const subscription = snapshot.subscription
+  if (!settings && !subscription) return null
+  const citations: AiCitation[] = []
+  if (settings) citations.push(settingsCitation(settings))
+  if (subscription) citations.push(subscriptionCitation(subscription))
+  const lines: string[] = []
+  if (settings) {
+    lines.push(
+      `The workspace is ${settings.workspaceName} (default currency ` +
+        `${settings.defaultCurrency}, time zone ${settings.timezone}).`,
+    )
+  }
+  if (subscription) {
+    const usage = computePlanUsage(subscription, snapshot.members ?? [])
+    lines.push(
+      `The workspace is on the ${subscription.planName} plan at ` +
+        `$${subscription.priceMonthly} per month, status ${subscription.status}, ` +
+        `renewing ${subscription.renewalDate}. It uses ${usage.seatsUsed} of ` +
+        `${usage.seatsIncluded} seats and ${usage.workspacesUsed} of ` +
+        `${usage.workspacesIncluded} workspaces. ` +
+        `Demo only — no real payment is processed.`,
+    )
+  }
+  return { grounded: true, citations, text: lines.join(' ') }
+}
+
 function greetingAnswer(): AiAnswer {
   return {
     grounded: true,
@@ -468,7 +540,8 @@ function greetingAnswer(): AiAnswer {
       'I answer from workspace data only, and I cite every record I use. ' +
       'Ask me about revenue, churn, retention, the signup funnel, active ' +
       'workspaces, AI tasks, a project by name, work items in progress, ' +
-      'cycles, team members, or which projects need attention today.',
+      'cycles, team members, or the plan and billing, or which projects ' +
+      'need attention today.',
   }
 }
 
@@ -516,6 +589,19 @@ export class LocalAiEngine implements AiProvider {
       q.includes('in-progress')
     ) {
       return workItemsAnswer(snapshot, q) ?? refusal()
+    }
+    if (
+      q.includes('plan') ||
+      q.includes('billing') ||
+      q.includes('subscription') ||
+      q.includes('renew') ||
+      q.includes('workspace name') ||
+      q.includes('currency') ||
+      q.includes('time zone') ||
+      q.includes('timezone') ||
+      q.includes('settings')
+    ) {
+      return settingsAnswer(snapshot, q) ?? refusal()
     }
     if (
       q.includes('summar') ||

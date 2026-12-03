@@ -119,8 +119,24 @@ Backups (also verified free): `clarity`, `orbit`.
   admin and as viewer.
 - Settings & billing: workspace settings, plan/billing screens (UI +
   data model; payments stubbed, no real charges).
+  ✅ DONE 3 Dec 2026 — Settings page at `/settings` (RequireRole
+  admin/member, so viewers still get the access-denied notice):
+  workspace settings form (name, currency, time zone — validated
+  inline, saved through the settings provider), plan & billing cards
+  (Growth plan, $49/month, renews 15 Jan 2027, status Active), usage
+  meters (6 of 10 seats, 1 of 3 workspaces, with an over-limit warning
+  when a downgrade breaks the limit), and upgrade/downgrade buttons
+  that only change the local demo subscription, labelled demo-only —
+  no real payment is processed and no card is collected. Plan changes
+  are admin-only (controls disabled for members with the reason shown,
+  handler re-checks the role); the permissions matrix gained one row
+  for that rule. AI layer cites the plan, renewal, and workspace name
+  and the weekly report gains a Plan & billing section. 37 new tests
+  (228 total); coverage src/settings 100%, src/ai 97.71%, src/data
+  99.41%, src/pages 93.98%; axe 0 violations on the Settings page as
+  admin and on the viewer denial.
 - Done: every sidebar section is a real working page on demo data;
-  kanban and cycles usable end-to-end.
+  kanban and cycles usable end-to-end. **Phase 4 complete.**
 
 ## Phase 5 — Polish, publish, case study
 

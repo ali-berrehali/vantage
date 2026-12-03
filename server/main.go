@@ -20,6 +20,7 @@
 //	/api/work-items            /api/cycles         /api/cohorts
 //	/api/funnel                /api/members        /api/invites
 //	/api/activity-log          /api/analytics
+//	/api/settings              /api/billing
 //
 // List endpoints accept ?search= (case-insensitive substring match
 // across string fields) and ?limit= / ?offset= pagination, mirroring
@@ -58,6 +59,8 @@ func main() {
 	mux.HandleFunc("/api/members", listHandler(store.Members))
 	mux.HandleFunc("/api/invites", listHandler(store.Invites))
 	mux.HandleFunc("/api/activity-log", listHandler(store.ActivityLog))
+	mux.HandleFunc("/api/settings", listHandler(store.WorkspaceSettings))
+	mux.HandleFunc("/api/billing", listHandler(store.Subscription))
 	mux.HandleFunc("/api/analytics", handleAnalytics(store))
 
 	log.Printf("Vantage API listening on %s", *addr)

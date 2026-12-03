@@ -404,3 +404,67 @@ describe('LocalAiEngine — team answers', () => {
     expect(report.markdown).toContain('No members are stored in this workspace.')
   })
 })
+
+describe('LocalAiEngine — settings and billing answers', () => {
+  it('answers which plan the workspace is on, with a subscription citation', async () => {
+    const engine = new LocalAiEngine()
+    const answer = await engine.generate('What plan are we on?', await demoSnapshot())
+    expect(answer.grounded).toBe(true)
+    expect(answer.text).toContain('Growth plan')
+    expect(answer.text).toContain('$49 per month')
+    expect(answer.text).toContain('2027-01-15')
+    expect(answer.text).toContain('6 of 10 seats')
+    expect(answer.text).toContain('Demo only')
+    expect(answer.citations.map((c) => c.kind)).toContain('subscription')
+    expect(answer.citations.map((c) => c.kind)).toContain('settings')
+  })
+
+  it('answers a renewal question from the subscription record', async () => {
+    const engine = new LocalAiEngine()
+    const answer = await engine.generate('When does our plan renew?', await demoSnapshot())
+    expect(answer.grounded).toBe(true)
+    expect(answer.text).toContain('2027-01-15')
+    expect(answer.text).toContain('Growth')
+  })
+
+  it('answers a workspace-name question from the settings record', async () => {
+    const engine = new LocalAiEngine()
+    const answer = await engine.generate(
+      'What is the workspace name?',
+      await demoSnapshot(),
+    )
+    expect(answer.grounded).toBe(true)
+    expect(answer.text).toContain('Northwind')
+    expect(answer.text).toContain('USD')
+    expect(answer.text).toContain('America/New_York')
+    expect(answer.citations.map((c) => c.kind)).toContain('settings')
+  })
+
+  it('refuses settings questions when the snapshot has no settings or subscription', async () => {
+    const engine = new LocalAiEngine()
+    const snapshot: WorkspaceSnapshot = { kpis: [], revenue: [], projects: [], members: [] }
+    const answer = await engine.generate('What plan are we on?', snapshot)
+    expect(answer.grounded).toBe(false)
+    expect(answer.citations).toEqual([])
+    expect(answer.text).toContain('do not have workspace data')
+  })
+
+  it('weekly report includes the plan and billing section from the snapshot', async () => {
+    const report = buildWeeklyReport(await demoSnapshot())
+    expect(report.markdown).toContain('## Plan & billing')
+    expect(report.markdown).toContain(
+      'Plan: Growth at $49 per month, status active, renewing 2027-01-15.',
+    )
+    expect(report.markdown).toContain('Seats: 6 active members of 10 included')
+    expect(report.markdown).toContain('Billing is a demo only — no real payment is processed.')
+    expect(report.markdown).toContain(
+      'Workspace: Northwind (default currency USD, time zone America/New_York).',
+    )
+  })
+
+  it('weekly report handles a snapshot with no subscription without inventing figures', async () => {
+    const report = buildWeeklyReport({ kpis: [], revenue: [], projects: [] })
+    expect(report.markdown).toContain('## Plan & billing')
+    expect(report.markdown).toContain('No subscription is stored in this workspace.')
+  })
+})

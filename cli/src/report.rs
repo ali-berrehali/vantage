@@ -279,6 +279,32 @@ pub fn build_weekly_report(data: &Dataset) -> String {
         lines.push(format!("- {pending} pending invite(s)."));
     }
     lines.push(String::new());
+    lines.push("## Plan & billing".to_string());
+    lines.push(String::new());
+    match data.subscription.first() {
+        Some(sub) => {
+            lines.push(format!(
+                "- Plan: {} at ${} per month, status {}, renewing {}.",
+                sub.plan_name, sub.price_monthly, sub.status, sub.renewal_date
+            ));
+            let active = data.members.iter().filter(|m| m.status == "active").count();
+            lines.push(format!(
+                "- Seats: {active} active members of {} included; workspaces: 1 of {} included.",
+                sub.seats_included, sub.workspaces_included
+            ));
+            lines.push("- Billing is a demo only — no real payment is processed.".to_string());
+        }
+        None => {
+            lines.push("- No subscription is stored in this workspace.".to_string());
+        }
+    }
+    if let Some(settings) = data.workspace_settings.first() {
+        lines.push(format!(
+            "- Workspace: {} (default currency {}, time zone {}).",
+            settings.workspace_name, settings.default_currency, settings.timezone
+        ));
+    }
+    lines.push(String::new());
     lines.push("## What needs attention today".to_string());
     lines.push(String::new());
     if insights.is_empty() {
@@ -401,6 +427,14 @@ mod tests {
         assert!(report.contains("7 team members: 1 admin(s), 4 member(s), 2 viewer(s)"));
         assert!(report.contains("2 pending invite(s)"));
         assert!(report.contains("5 to do, 4 in progress, 3 done"));
+        assert!(report.contains("## Plan & billing"));
+        assert!(
+            report.contains("Plan: Growth at $49 per month, status active, renewing 2027-01-15.")
+        );
+        assert!(report.contains("Seats: 6 active members of 10 included"));
+        assert!(report.contains("Billing is a demo only — no real payment is processed."));
+        assert!(report
+            .contains("Workspace: Northwind (default currency USD, time zone America/New_York)."));
     }
 
     #[test]

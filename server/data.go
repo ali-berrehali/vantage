@@ -60,14 +60,14 @@ type FunnelStage struct {
 
 // WorkItem is one unit of work on a project board.
 type WorkItem struct {
-	ID            string `json:"id"`
-	Title         string `json:"title"`
-	ProjectID     string `json:"project_id"`
-	Project       string `json:"project"`
-	Status        string `json:"status"` // todo | doing | done
-	Assignee      string `json:"assignee"`
-	Priority      string `json:"priority"` // low | medium | high
-	DueDate       string `json:"due_date"`
+	ID            string  `json:"id"`
+	Title         string  `json:"title"`
+	ProjectID     string  `json:"project_id"`
+	Project       string  `json:"project"`
+	Status        string  `json:"status"` // todo | doing | done
+	Assignee      string  `json:"assignee"`
+	Priority      string  `json:"priority"` // low | medium | high
+	DueDate       string  `json:"due_date"`
 	CompletedDate *string `json:"completed_date,omitempty"`
 }
 
@@ -108,18 +108,40 @@ type ActivityLogEntry struct {
 	Timestamp string `json:"timestamp"`
 }
 
+// WorkspaceSettings is the workspace's settings row (one per workspace).
+type WorkspaceSettings struct {
+	ID              string `json:"id"`
+	WorkspaceName   string `json:"workspace_name"`
+	DefaultCurrency string `json:"default_currency"`
+	Timezone        string `json:"timezone"`
+}
+
+// Subscription is the workspace's subscription. Billing is a stub:
+// no real payment is processed and no card is stored.
+type Subscription struct {
+	ID                 string `json:"id"`
+	PlanName           string `json:"plan_name"`
+	PriceMonthly       int    `json:"price_monthly"`
+	SeatsIncluded      int    `json:"seats_included"`
+	WorkspacesIncluded int    `json:"workspaces_included"`
+	RenewalDate        string `json:"renewal_date"`
+	Status             string `json:"status"` // active | past_due | cancelled | trialing
+}
+
 // Dataset is the whole seed document from data/seed.json.
 type Dataset struct {
-	KPIs        []Kpi              `json:"kpis"`
-	Revenue     []RevenuePoint     `json:"revenue"`
-	Projects    []Project          `json:"projects"`
-	Cohorts     []Cohort           `json:"cohorts"`
-	Funnel      []FunnelStage      `json:"funnel"`
-	WorkItems   []WorkItem         `json:"work_items"`
-	Cycles      []Cycle            `json:"cycles"`
-	Members     []Member           `json:"members"`
-	Invites     []Invite           `json:"invites"`
-	ActivityLog []ActivityLogEntry `json:"activity_log"`
+	KPIs              []Kpi               `json:"kpis"`
+	Revenue           []RevenuePoint      `json:"revenue"`
+	Projects          []Project           `json:"projects"`
+	Cohorts           []Cohort            `json:"cohorts"`
+	Funnel            []FunnelStage       `json:"funnel"`
+	WorkItems         []WorkItem          `json:"work_items"`
+	Cycles            []Cycle             `json:"cycles"`
+	Members           []Member            `json:"members"`
+	Invites           []Invite            `json:"invites"`
+	ActivityLog       []ActivityLogEntry  `json:"activity_log"`
+	WorkspaceSettings []WorkspaceSettings `json:"workspace_settings"`
+	Subscription      []Subscription      `json:"subscription"`
 }
 
 // loadDataset reads and decodes a seed.json file, then checks the
@@ -178,6 +200,84 @@ func (d *Dataset) validate() error {
 			if !known[id] {
 				return fmt.Errorf("cycle %s references unknown work item %s", cycle.ID, id)
 			}
+		}
+	}
+	if err := d.validateSettings(); err != nil {
+		return err
+	}
+	return nil
+}
+
+// planCatalogue mirrors PLANS in scripts/seed.py and src/settings:
+// name -> (price per month, seats, workspaces).
+var planCatalogue = map[string][3]int{
+	"Starter": {19, 3, 1},
+	"Growth":  {49, 10, 3},
+	"Scale":   {99, 25, 10},
+}
+
+var supportedCurrencies = map[string]bool{"USD": true, "EUR": true, "GBP": true}
+
+var supportedTimezones = map[string]bool{
+	"UTC": true, "America/New_York": true, "America/Los_Angeles": true,
+	"Europe/London": true, "Europe/Paris": true, "Asia/Tokyo": true,
+	"Australia/Sydney": true,
+}
+
+// validateSettings checks the settings & billing invariants: the
+// workspace name is 1-80 characters, the currency and time zone are
+// supported, the subscription's plan exists in the catalogue with
+// matching price and limits, its seats cover the active members,
+// and its renewal date is in the future relative to the December
+// 2026 demo data.
+func (d *Dataset) validateSettings() error {
+	for _, settings := range d.WorkspaceSettings {
+		name := strings.TrimSpace(settings.WorkspaceName)
+		if name == "" {
+			return fmt.Errorf("workspace settings %s has a blank name", settings.ID)
+		}
+		if len(name) > 80 {
+			return fmt.Errorf("workspace settings %s name is over 80 characters", settings.ID)
+		}
+		if !supportedCurrencies[settings.DefaultCurrency] {
+			return fmt.Errorf("workspace settings %s currency %q is not supported",
+				settings.ID, settings.DefaultCurrency)
+		}
+		if !supportedTimezones[settings.Timezone] {
+			return fmt.Errorf("workspace settings %s time zone %q is not supported",
+				settings.ID, settings.Timezone)
+		}
+	}
+	activeMembers := 0
+	for _, member := range d.Members {
+		if member.Status == "active" {
+			activeMembers++
+		}
+	}
+	for _, sub := range d.Subscription {
+		plan, ok := planCatalogue[sub.PlanName]
+		if !ok {
+			return fmt.Errorf("subscription %s plan %q is unknown", sub.ID, sub.PlanName)
+		}
+		if sub.PriceMonthly != plan[0] || sub.SeatsIncluded != plan[1] || sub.WorkspacesIncluded != plan[2] {
+			return fmt.Errorf("subscription %s does not match the %s plan ($%d/mo, %d seats, %d workspaces)",
+				sub.ID, sub.PlanName, plan[0], plan[1], plan[2])
+		}
+		if sub.PriceMonthly < 0 {
+			return fmt.Errorf("subscription %s has a negative price", sub.ID)
+		}
+		if sub.SeatsIncluded < activeMembers {
+			return fmt.Errorf("subscription %s covers %d seats but %d members are active",
+				sub.ID, sub.SeatsIncluded, activeMembers)
+		}
+		if sub.RenewalDate <= "2026-12-31" {
+			return fmt.Errorf("subscription %s renewal %s is not in the future",
+				sub.ID, sub.RenewalDate)
+		}
+		switch sub.Status {
+		case "active", "past_due", "cancelled", "trialing":
+		default:
+			return fmt.Errorf("subscription %s status %q is unknown", sub.ID, sub.Status)
 		}
 	}
 	return nil

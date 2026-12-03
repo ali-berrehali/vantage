@@ -7,7 +7,7 @@
  * backend is configured (Phase 4+).
  */
 
-import type { ActivityLogEntry, Cohort, Cycle, FunnelStage, Invite, Kpi, Member, Project, RevenuePoint, WorkItem } from './demo'
+import type { ActivityLogEntry, Cohort, Cycle, FunnelStage, Invite, Kpi, Member, Project, RevenuePoint, Subscription, WorkItem, WorkspaceSettings } from './demo'
 
 export interface ListOptions<T> {
   /** Exact-match filters: every provided field must equal the record's value. */
@@ -292,6 +292,8 @@ export interface DemoProviders {
   memberProvider: DataProvider<Member>
   inviteProvider: DataProvider<Invite>
   activityLogProvider: DataProvider<ActivityLogEntry>
+  settingsProvider: DataProvider<WorkspaceSettings>
+  subscriptionProvider: DataProvider<Subscription>
 }
 
 /**
@@ -410,6 +412,41 @@ export const seedActivityLog: ActivityLogEntry[] = [
   { id: 'a5', actor: 'Ali Berrehail', action: 'invited', target: 'omar@vantage.demo', timestamp: '2026-12-02T15:44:00Z' },
 ]
 
+/**
+ * Demo workspace settings (Phase 4, settings & billing). One row:
+ * the demo workspace belongs to Northwind, the customer behind the
+ * first demo project. The currency and time zone are the values the
+ * demo reports are formatted in.
+ */
+export const seedWorkspaceSettings: WorkspaceSettings[] = [
+  {
+    id: 'ws1',
+    workspaceName: 'Northwind',
+    defaultCurrency: 'USD',
+    timezone: 'America/New_York',
+  },
+]
+
+/**
+ * Demo subscription (Phase 4, settings & billing). The Growth plan
+ * covers 10 seats and 3 workspaces: the 6 active members and the
+ * single demo workspace fit inside it with room to spare. The
+ * renewal date is in the future relative to the December 2026 demo
+ * data. Billing is a stub — no real payment is processed and no card
+ * is stored anywhere.
+ */
+export const seedSubscription: Subscription[] = [
+  {
+    id: 'sub1',
+    planName: 'Growth',
+    priceMonthly: 49,
+    seatsIncluded: 10,
+    workspacesIncluded: 3,
+    renewalDate: '2027-01-15',
+    status: 'active',
+  },
+]
+
 /** Fresh demo providers, each seeded with the demo dataset. */
 export function createDemoProviders(): DemoProviders {
   return {
@@ -423,5 +460,7 @@ export function createDemoProviders(): DemoProviders {
     memberProvider: new InMemoryDataProvider<Member>(seedMembers),
     inviteProvider: new InMemoryDataProvider<Invite>(seedInvites),
     activityLogProvider: new InMemoryDataProvider<ActivityLogEntry>(seedActivityLog),
+    settingsProvider: new InMemoryDataProvider<WorkspaceSettings>(seedWorkspaceSettings),
+    subscriptionProvider: new InMemoryDataProvider<Subscription>(seedSubscription),
   }
 }

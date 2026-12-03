@@ -106,6 +106,8 @@ describe('roles & permissions matrix', () => {
   it('matches the real guards: Settings is admin/member only, role changes and invites are admin-only', () => {
     const settings = ROLE_PERMISSIONS.find((row) => row.capability === 'Open Settings')
     expect(settings).toMatchObject({ admin: true, member: true, viewer: false })
+    const changePlan = ROLE_PERMISSIONS.find((row) => row.capability === 'Change the billing plan')
+    expect(changePlan).toMatchObject({ admin: true, member: false, viewer: false })
     const changeRole = ROLE_PERMISSIONS.find((row) => row.capability === 'Change a member’s role')
     expect(changeRole).toMatchObject({ admin: true, member: false, viewer: false })
     const invite = ROLE_PERMISSIONS.find((row) => row.capability === 'Invite a member')

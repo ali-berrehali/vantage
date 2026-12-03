@@ -39,10 +39,11 @@ on, and stored by five more languages — each doing a job the web app
 cannot do alone, each tested, none of it dead code:
 
 - **Rust** (`cli/`) — `vantage-cli`: weekly/churn reports, analytics
-  summary, record listings over `data/seed.json`.
+  summary, record listings, `settings show` and `billing` over
+  `data/seed.json`.
 - **Go** (`server/`) — read-only JSON API over the dataset, plus
-  pre-computed `/api/analytics`; the reference backend for the
-  `RestDataProvider` stub.
+  pre-computed `/api/analytics` and `/api/settings` + `/api/billing`;
+  the reference backend for the `RestDataProvider` stub.
 - **C++** (`cpp/`) — analytics library (revenue, retention, funnel)
   mirroring `src/analytics/analytics.ts` exactly.
 - **Python** (`scripts/`) — seed-data generator / ETL: the single
@@ -84,7 +85,7 @@ Key architectural ideas (borrowed as **ideas**, not code — see
 | 1 | Research, plan, design tokens, scaffold, dashboard slice | **Done — this run** |
 | 2 | Design-system components, data layer, tests, a11y baseline | **Done — this run** |
 | 3 | AI workspace: grounded assistant, saved prompts, command palette | **Done — this run** |
-| 4 | Analytics (revenue, retention, funnel, CSV export, digest stub), projects (kanban), team & roles, settings, billing | Analytics **done** — projects **done** — team **done** — settings planned |
+| 4 | Analytics (revenue, retention, funnel, CSV export, digest stub), projects (kanban), team & roles, settings, billing | Analytics **done** — projects **done** — team **done** — settings & billing **done** |
 | 5 | Polish, E2E tests, WCAG AA audit, publish | Planned |
 
 Full detail, verification steps, and done-criteria per phase:

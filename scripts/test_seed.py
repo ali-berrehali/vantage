@@ -26,6 +26,7 @@ class TestDatasetShape(unittest.TestCase):
         expected = {
             "kpis", "revenue", "projects", "cohorts", "funnel",
             "work_items", "cycles", "members", "invites", "activity_log",
+            "workspace_settings", "subscription",
         }
         self.assertEqual(set(self.dataset), expected)
 
@@ -40,6 +41,27 @@ class TestDatasetShape(unittest.TestCase):
         self.assertEqual(len(self.dataset["members"]), 7)
         self.assertEqual(len(self.dataset["invites"]), 3)
         self.assertEqual(len(self.dataset["activity_log"]), 5)
+        self.assertEqual(len(self.dataset["workspace_settings"]), 1)
+        self.assertEqual(len(self.dataset["subscription"]), 1)
+
+    def test_settings_and_subscription_match_typescript_seed(self):
+        settings = self.dataset["workspace_settings"][0]
+        self.assertEqual(settings, {
+            "id": "ws1",
+            "workspace_name": "Northwind",
+            "default_currency": "USD",
+            "timezone": "America/New_York",
+        })
+        sub = self.dataset["subscription"][0]
+        self.assertEqual(sub, {
+            "id": "sub1",
+            "plan_name": "Growth",
+            "price_monthly": 49,
+            "seats_included": 10,
+            "workspaces_included": 3,
+            "renewal_date": "2027-01-15",
+            "status": "active",
+        })
 
     def test_ids_are_unique_within_each_collection(self):
         for key, rows in self.dataset.items():
@@ -83,6 +105,48 @@ class TestConsistency(unittest.TestCase):
             for item_id in cycle.work_item_ids:
                 self.assertIn(item_id, known)
 
+    def test_subscription_matches_its_plan_and_covers_active_members(self):
+        sub = seed_module.SUBSCRIPTIONS[0]
+        price, seats, workspaces = seed_module.PLANS[sub.plan_name]
+        self.assertEqual(
+            (sub.price_monthly, sub.seats_included, sub.workspaces_included),
+            (price, seats, workspaces))
+        active = sum(1 for m in seed_module.MEMBERS if m.status == "active")
+        self.assertEqual(active, 6)
+        self.assertGreaterEqual(sub.seats_included, active)
+        self.assertGreater(sub.renewal_date, "2026-12-31")
+
+    def test_subscription_with_unknown_plan_is_inconsistent(self):
+        sub = seed_module.SUBSCRIPTIONS[0]
+        original = sub.plan_name
+        try:
+            sub.plan_name = "Enterprise"
+            problems = seed_module.check_consistency()
+            self.assertTrue(
+                any("unknown" in p and "Enterprise" in p for p in problems))
+        finally:
+            sub.plan_name = original
+
+    def test_subscription_with_past_renewal_is_inconsistent(self):
+        sub = seed_module.SUBSCRIPTIONS[0]
+        original = sub.renewal_date
+        try:
+            sub.renewal_date = "2026-01-15"
+            problems = seed_module.check_consistency()
+            self.assertTrue(any("not in the future" in p for p in problems))
+        finally:
+            sub.renewal_date = original
+
+    def test_settings_with_unsupported_currency_is_inconsistent(self):
+        settings = seed_module.WORKSPACE_SETTINGS[0]
+        original = settings.default_currency
+        try:
+            settings.default_currency = "DZD"
+            problems = seed_module.check_consistency()
+            self.assertTrue(any("not supported" in p for p in problems))
+        finally:
+            settings.default_currency = original
+
 
 class TestSqlOutput(unittest.TestCase):
     def test_seed_sql_has_one_insert_per_row(self):
@@ -91,8 +155,22 @@ class TestSqlOutput(unittest.TestCase):
                    if line.startswith("INSERT INTO")]
         # 4 kpis + 12 revenue + 4 projects + 6 cohorts + 3 funnel
         # + 12 work items + 7 members + 3 invites + 5 activity
-        # + 3 cycles + 12 cycle links = 71
-        self.assertEqual(len(inserts), 71)
+        # + 1 workspace settings + 1 subscription
+        # + 3 cycles + 12 cycle links = 73
+        self.assertEqual(len(inserts), 73)
+
+    def test_seed_sql_has_settings_and_subscription_inserts(self):
+        sql = seed_module.build_seed_sql()
+        settings = [line for line in sql.splitlines()
+                    if line.startswith("INSERT INTO workspace_settings ")]
+        self.assertEqual(len(settings), 1)
+        self.assertIn("'Northwind'", settings[0])
+        self.assertIn("'America/New_York'", settings[0])
+        subs = [line for line in sql.splitlines()
+                if line.startswith("INSERT INTO subscriptions ")]
+        self.assertEqual(len(subs), 1)
+        self.assertIn("'Growth'", subs[0])
+        self.assertIn("'2027-01-15'", subs[0])
 
     def test_seed_sql_escapes_quotes(self):
         self.assertEqual(seed_module._sql_literal("it's"), "'it''s'")
